@@ -136,6 +136,35 @@ def _open_bioimageio_zip(
     )
 
 
+def resolve_huggingface_source(source: str) -> HttpUrl | None:
+    """Map a `huggingface/{user_or_org}/{repo_name}[/{version}]` source string
+    to the URL of its bioimageio.yaml file.
+
+    The version is used as-is as git revision (tag or branch),
+    matching the version tags created by `bioimageio.spec._hf.push_to_hub`.
+    Without a version, the 'main' branch is used.
+
+    Returns:
+        `None` if **source** is not of the above form.
+    """
+    if not source.startswith("huggingface/") or source.count("/") < 2:
+        return None
+
+    if source.count("/") == 2:
+        # huggingface/{user_or_org}/{repo_name}
+        repo_id = source[len("huggingface/") :]
+        revision = "main"
+    else:
+        # huggingface/{user_or_org}/{repo_name}/
+        # huggingface/{user_or_org}/{repo_name}/{version}
+        repo_id, version = source[len("huggingface/") :].rsplit("/", 1)
+        revision = version or "main"
+
+    return HttpUrl(
+        settings.huggingface_http_pattern.format(repo_id=repo_id, branch=revision)
+    )
+
+
 def open_bioimageio_yaml(
     source: PermissiveFileSource | ZipFile | ZipPath,
     /,
@@ -144,27 +173,9 @@ def open_bioimageio_yaml(
 ) -> OpenedBioimageioYaml:
     if (
         isinstance(source, str)
-        and source.startswith("huggingface/")
-        and source.count("/") >= 2
+        and (hf_url := resolve_huggingface_source(source)) is not None
     ):
-        if source.count("/") == 2:
-            # huggingface/{user_or_org}/{repo_name}
-            repo_id = source[len("huggingface/") :]
-            branch = "main"
-        else:
-            # huggingface/{user_or_org}/{repo_id}/
-            # huggingface/{user_or_org}/{repo_id}/version
-            repo_id, version = source[len("huggingface/") :].rsplit("/", 1)
-            if len(version) == 0:
-                branch = "main"
-            elif version[0].isdigit():
-                branch = f"v{version}"
-            else:
-                branch = version
-
-        source = HttpUrl(
-            settings.huggingface_http_pattern.format(repo_id=repo_id, branch=branch)
-        )
+        source = hf_url
 
     if isinstance(source, RelativeFilePath):
         source = source.absolute()
