@@ -10,6 +10,10 @@ In this file we log both:
 
 This changelog includes implementation details and might reference [changes to the Resource Description Format](#changes-to-the-resource-description-format), e.g. in entry [bioimageio.spec 0.5.2](#bioimageiospec-052).
 
+### bioimageio.spec 0.5.15.1 (not yet released)
+
+- fix resolving `huggingface/{user_or_org}/{repo_name}/{version}` sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by `push_to_hub`
+
 ### bioimageio.spec 0.5.15.0
 
 - fix floating point rounding issue in model.v0_5.SizeReference

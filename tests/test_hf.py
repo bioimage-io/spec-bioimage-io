@@ -114,3 +114,33 @@ def test_hf(unet2d_path: Path, fill_meta: bool, tmp_path: Path):
         model.id = None
         with pytest.raises(ValueError):
             push_to_hub(model, "thefynnbe", prep_only_no_upload=True)
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        (
+            "huggingface/thefynnbe/ambitious-sloth",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/main/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/main/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/1.3",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/1.3/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/draft",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/draft/package/bioimageio.yaml",
+        ),
+        ("huggingface/thefynnbe", None),
+        ("https://huggingface.co/thefynnbe/ambitious-sloth", None),
+    ],
+)
+def test_resolve_huggingface_source(source: str, expected: str | None):
+    from bioimageio.spec._internal.io_utils import resolve_huggingface_source
+
+    resolved = resolve_huggingface_source(source)
+    assert (None if resolved is None else str(resolved)) == expected
