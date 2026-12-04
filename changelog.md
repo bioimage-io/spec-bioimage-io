@@ -10,9 +10,10 @@ In this file we log both:
 
 This changelog includes implementation details and might reference [changes to the Resource Description Format](#changes-to-the-resource-description-format), e.g. in entry [bioimageio.spec 0.5.2](#bioimageiospec-052).
 
-### bioimageio.spec 0.5.15.1 (not yet released)
+### bioimageio.spec 0.5.16.0 (not yet released)
 
 - fix resolving `huggingface/{user_or_org}/{repo_name}/{version}` sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by `push_to_hub`
+- add 'local_files_only' to `puth_to_hub` to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)
 
 ### bioimageio.spec 0.5.15.0
 
@@ -438,6 +439,10 @@ Which fields a resource description field has and how they are to be interpreted
 Here is a list of changes for each `type` and `format_version`.
 Note that 'generic' changes apply to `type` application, dataset and notebook of the same `format_versions`.
 If the changes also apply to `type` model, the coresponding model format version is noted, e.g. [generic 0.3.1 and model 0.5.3](#generic-031-and-model-053).
+
+### model 0.5.16
+
+- Custom postprocessing can declare `blockwise: false` to run on the whole sample. The default is `true`.
 
 ### model 0.5.15
 

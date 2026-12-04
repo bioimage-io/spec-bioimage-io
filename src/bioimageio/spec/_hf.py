@@ -31,6 +31,7 @@ def push_to_hub(
     prep_dir: os.PathLike[str] | str | None = None,
     prep_only_no_upload: bool = False,
     create_pr: bool | None = None,
+    local_files_only: bool = False,
 ):
     """Push the model package described by `descr` to the Hugging Face Hub.
 
@@ -51,6 +52,8 @@ def push_to_hub(
             If `True`, create a pull request targeting 'main'/'draft'.
             Defaults to `True` if uploading to a model description with version (to the main branch),
             and `False` if uploading a model description without version (to the 'draft' branch).
+        local_files_only: If `True`, keep remote model files as URL references and prepare the package
+            and model card using only local model files. Defaults to `False`.
 
     Examples:
         Upload a model description as a new version to the main branch
@@ -94,6 +97,7 @@ def push_to_hub(
             prep_dir=Path(pdir),
             prep_only=prep_only_no_upload,
             create_pr=create_pr,
+            local_files_only=local_files_only,
         )
 
 
@@ -104,8 +108,11 @@ def _push_to_hub_impl(
     prep_dir: Path,
     prep_only: bool,
     create_pr: bool | None,
+    local_files_only: bool,
 ):
-    readme, referenced_files = create_huggingface_model_card(descr, repo_id=repo_id)
+    readme, referenced_files = create_huggingface_model_card(
+        descr, repo_id=repo_id, local_files_only=local_files_only
+    )
     referenced_files_subfolders = {"images"}
     assert not (
         unexpected := [
@@ -124,7 +131,9 @@ def _push_to_hub_impl(
         _ = image_path.write_bytes(img_data)
 
     with get_validation_context().replace(file_name="bioimageio.yaml"):
-        _ = save_bioimageio_package_as_folder(descr, output_path=prep_dir / "package")
+        _ = save_bioimageio_package_as_folder(
+            descr, output_path=prep_dir / "package", local_files_only=local_files_only
+        )
 
     logger.info(f"Prepared model for upload at {prep_dir}")
 

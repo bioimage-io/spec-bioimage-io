@@ -116,6 +116,56 @@ def test_hf(unet2d_path: Path, fill_meta: bool, tmp_path: Path):
             push_to_hub(model, "thefynnbe", prep_only_no_upload=True)
 
 
+def test_push_to_hub_local_files_only(
+    unet2d_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from bioimageio.spec._hf import push_to_hub
+    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal.validation_context import ValidationContext
+    from bioimageio.spec.model.v0_5 import FileDescr
+
+    def fail_download(source: HttpUrl, **kwargs: object):
+        pytest.fail(f"Unexpected download of {source}")
+
+    monkeypatch.setattr(io, "_open_url", fail_download)
+    model = load_model_description(
+        unet2d_path, format_version="latest", perform_io_checks=False
+    )
+    model.id = ModelId("unet2d_nuclei_broad")
+    with ValidationContext(perform_io_checks=False):
+        remote_root = HttpUrl("https://example.com/model")
+        assert model.weights.onnx is not None
+        model.weights.onnx.source = HttpUrl(f"{remote_root}/weights.onnx")
+        model.inputs[0].sample_tensor = FileDescr(
+            source=HttpUrl(f"{remote_root}/sample.png")
+        )
+        with ValidationContext(root=remote_root, perform_io_checks=False):
+            model.documentation = FileDescr(source=io.RelativeFilePath(Path("docs.md")))
+            model.covers[0] = FileDescr(source=io.RelativeFilePath(Path("cover.png")))
+
+    push_to_hub(
+        model,
+        "thefynnbe",
+        prep_only_no_upload=True,
+        prep_dir=tmp_path,
+        local_files_only=True,
+    )
+
+    package_dir = tmp_path / "package"
+    packaged = load_model_description(
+        package_dir, format_version="latest", perform_io_checks=False
+    )
+    assert packaged.weights.onnx is not None
+    assert str(packaged.weights.onnx.source) == f"{remote_root}/weights.onnx"
+    assert not (package_dir / "weights.onnx").exists()
+    assert (package_dir / "test_input.npy").is_file()
+    assert (tmp_path / "images" / "input_raw_sample.png").is_file()
+    assert not (tmp_path / "images" / "cover.png").exists()
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert f"]({remote_root}/docs.md)" in readme
+    assert f"]({remote_root}/cover.png)" in readme
+
+
 @pytest.mark.parametrize(
     "source,expected",
     [

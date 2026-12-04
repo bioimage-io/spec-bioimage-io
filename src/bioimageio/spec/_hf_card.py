@@ -4,8 +4,7 @@ import collections.abc
 import warnings
 from collections.abc import Sequence
 from functools import partial
-from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, TypeGuard
 
 import numpy as np
 from imageio.v3 import imwrite  # pyright: ignore[reportUnknownVariableType]
@@ -13,7 +12,6 @@ from loguru import logger
 from numpy.typing import NDArray
 from typing_extensions import assert_never
 
-from bioimageio.spec._internal.validation_context import get_validation_context
 from bioimageio.spec.model.v0_5 import (
     FileDescr,
     IntervalOrRatioDataDescr,
@@ -28,8 +26,8 @@ from bioimageio.spec.model.v0_5 import (
     TorchscriptWeightsDescr,
 )
 
-from ._internal.io import RelativeFilePath, get_reader
 from ._internal.io_utils import load_array
+from ._internal.url import HttpUrl
 from ._version import VERSION
 from .model import ModelDescr
 from .utils import get_spdx_licenses, load_image
@@ -165,8 +163,16 @@ def _generate_png_from_tensor(tensor: NDArray[np.generic]) -> bytes | None:
         return None
 
 
+def _can_read_file(
+    file: FileDescr | None, *, local_files_only: bool
+) -> TypeGuard[FileDescr]:
+    return file is not None and not (
+        local_files_only and isinstance(file.source.absolute(), HttpUrl)
+    )
+
+
 def _get_io_description(
-    model: ModelDescr,
+    model: ModelDescr, *, local_files_only: bool
 ) -> tuple[str, dict[str, bytes], list[TensorId], list[TensorId]]:
     """Generate a description of model inputs and outputs with sample images.
 
@@ -221,14 +227,16 @@ def _get_io_description(
 
             # Try to load and display sample_tensor (preferred) or test_tensor
             img_bytes = None
-            if inp.sample_tensor is not None:
+            if _can_read_file(inp.sample_tensor, local_files_only=local_files_only):
                 try:
                     arr = np.asarray(load_image(inp.sample_tensor))
                     img_bytes = _generate_png_from_tensor(arr)
                 except Exception as e:
                     logger.error("failed to generate input sample image: {}", e)
 
-            if img_bytes is None and inp.test_tensor is not None:
+            if img_bytes is None and _can_read_file(
+                inp.test_tensor, local_files_only=local_files_only
+            ):
                 try:
                     arr = load_array(inp.test_tensor)
                     img_bytes = _generate_png_from_tensor(arr)
@@ -258,14 +266,16 @@ def _get_io_description(
 
             # Try to load and display sample_tensor (preferred) or test_tensor
             img_bytes = None
-            if out.sample_tensor is not None:
+            if _can_read_file(out.sample_tensor, local_files_only=local_files_only):
                 try:
                     arr = np.asarray(load_image(out.sample_tensor))
                     img_bytes = _generate_png_from_tensor(arr)
                 except Exception as e:
                     logger.error("failed to generate output sample image: {}", e)
 
-            if img_bytes is None and out.test_tensor is not None:
+            if img_bytes is None and _can_read_file(
+                out.test_tensor, local_files_only=local_files_only
+            ):
                 try:
                     arr = load_array(out.test_tensor)
                     img_bytes = _generate_png_from_tensor(arr)
@@ -283,7 +293,7 @@ def _get_io_description(
 
 
 def create_huggingface_model_card(
-    model: ModelDescr, *, repo_id: str
+    model: ModelDescr, *, repo_id: str, local_files_only: bool = False
 ) -> tuple[str, dict[str, bytes]]:
     """Create a Hugging Face model card for a BioImage.IO model.
 
@@ -291,7 +301,14 @@ def create_huggingface_model_card(
         A tuple of (markdown_string, images_dict) where images_dict maps
         filenames to PNG bytes that should be saved alongside the markdown.
     """
-    model = model.model_copy()
+
+    def package_path(file: FileDescr) -> str:
+        if local_files_only:
+            source = file.source.absolute()
+            if isinstance(source, HttpUrl):
+                return str(source)
+
+        return f"package/{file.get_reader().original_file_name}"
 
     if model.version is None:
         model_version = ""
@@ -301,14 +318,10 @@ def create_huggingface_model_card(
     if model.documentation is None:
         additional_model_doc = ""
     else:
-        doc_reader = get_reader(model.documentation)
-        local_doc_path = f"package/{doc_reader.original_file_name}"
-        with get_validation_context().replace(perform_io_checks=False):
-            model.documentation = FileDescr(
-                source=RelativeFilePath(PurePosixPath(local_doc_path))
-            )
-
-        additional_model_doc = f"\n- **Additional model documentation:** [{local_doc_path}]({local_doc_path})"
+        doc_path = package_path(model.documentation)
+        additional_model_doc = (
+            f"\n- **Additional model documentation:** [{doc_path}]({doc_path})"
+        )
 
     if model.cite:
         developed_by = "\n- **Developed by:** " + (
@@ -410,11 +423,6 @@ def create_huggingface_model_card(
         )
 
         if model_size is None:
-            s = 0
-            r = weights.get_reader()
-            for chunk in iter(partial(r.read, 128 * 1024), b""):
-                s += len(chunk)
-
             if model.config.bioimageio.model_parameter_count is not None:
                 if model.config.bioimageio.model_parameter_count < 1e9:
                     model_size = f"{model.config.bioimageio.model_parameter_count / 1e6:.2f} million parameters, "
@@ -423,10 +431,19 @@ def create_huggingface_model_card(
             else:
                 model_size = ""
 
-            if s < 1e9:
-                model_size += f"{s / 1e6:.2f} MB"
-            else:
-                model_size += f"{s / 1e9:.2f} GB"
+            if _can_read_file(weights, local_files_only=local_files_only):
+                s = 0
+                r = weights.get_reader()
+                for chunk in iter(partial(r.read, 128 * 1024), b""):
+                    s += len(chunk)
+
+                if s < 1e9:
+                    model_size += f"{s / 1e6:.2f} MB"
+                else:
+                    model_size += f"{s / 1e9:.2f} GB"
+
+    if not model_size:
+        model_size = "unknown"
 
     dl_frameworks = "".join(dl_framework_parts)
     if len(training_frameworks) > 1:
@@ -438,8 +455,8 @@ def create_huggingface_model_card(
         model.weights.pytorch_state_dict is not None
         and model.weights.pytorch_state_dict.dependencies is not None
     ):
-        env_reader = model.weights.pytorch_state_dict.dependencies.get_reader()
-        dependencies = f"Dependencies for Pytorch State dict weights are listed in [{env_reader.original_file_name}](package/{env_reader.original_file_name})."
+        env_path = package_path(model.weights.pytorch_state_dict.dependencies)
+        dependencies = f"Dependencies for Pytorch State dict weights are listed in [{env_path.removeprefix('package/')}]({env_path})."
     else:
         dependencies = "None beyond the respective framework library."
 
@@ -571,7 +588,9 @@ def create_huggingface_model_card(
             + "\n"
         )
 
-    io_desc, referenced_files, input_ids, output_ids = _get_io_description(model)
+    io_desc, referenced_files, input_ids, output_ids = _get_io_description(
+        model, local_files_only=local_files_only
+    )
     predict_snippet_inputs = str(
         {input_id: "<path or tensor>" for input_id in input_ids}
     )
@@ -590,12 +609,8 @@ def create_huggingface_model_card(
         license = "unknown"
         license_meta = "unknown"
     elif isinstance(model.license, FileDescr):
-        license_reader = get_reader(model.license)
-        local_license_path = f"package/{license_reader.original_file_name}"
-        with get_validation_context().replace(perform_io_checks=False):
-            model.license.source = RelativeFilePath(PurePosixPath(local_license_path))
-
-        license = f"[{local_license_path}]({local_license_path})"
+        license_path = package_path(model.license)
+        license = f"[{license_path}]({license_path})"
         license_meta = "unknown"
     else:
         spdx_licenses = get_spdx_licenses()
@@ -637,15 +652,16 @@ def create_huggingface_model_card(
         else ""
     )
     if model.covers:
-        cover_image_reader = get_reader(model.covers[0])
-        cover_image_bytes = cover_image_reader.read()
-        cover_image_filename = f"images/{cover_image_reader.original_file_name}"
-        referenced_files[cover_image_filename] = cover_image_bytes
-        cover_image_md = f"\n![cover image]({cover_image_filename})\n\n"
-        thumbnail_meta = (
-            f"\nthumbnail: {cover_image_filename}"  # TODO: fix this to be a proper URL
-        )
+        cover = model.covers[0]
+        if local_files_only and isinstance(source := cover.source.absolute(), HttpUrl):
+            cover_path = str(source)
+        else:
+            cover_reader = cover.get_reader()
+            cover_path = f"images/{cover_reader.original_file_name}"
+            referenced_files[cover_path] = cover_reader.read()
 
+        cover_image_md = f"\n![cover image]({cover_path})\n\n"
+        thumbnail_meta = f"\nthumbnail: {cover_path}"
     else:
         cover_image_md = ""
         thumbnail_meta = ""
