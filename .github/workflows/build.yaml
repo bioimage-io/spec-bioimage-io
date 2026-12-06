@@ -55,6 +55,11 @@ jobs:
         if: matrix.is-dev-version
       - run: ruff format
         if: matrix.is-dev-version
+      - name: Run Bandit
+        if: matrix.is-dev-version
+        run: |
+          python -m pip install "bandit>=1.8,<2"
+          python -m bandit -r src --severity-level medium
       - name: Run Pyright
         if: matrix.is-dev-version
         run: |
