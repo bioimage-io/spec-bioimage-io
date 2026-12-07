@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
     
     
       
@@ -736,6 +736,14 @@ In this file we log both:</p>
 </ul>
 <h2 id="changes-to-the-bioimageiospec-python-package">Changes to the bioimageio.spec Python package<a class="headerlink" href="#changes-to-the-bioimageiospec-python-package" title="Anchor link to this section for reference">¤</a></h2>
 <p>This changelog includes implementation details and might reference <a href="#changes-to-the-resource-description-format">changes to the Resource Description Format</a>, e.g. in entry <a href="#bioimageiospec-052">bioimageio.spec 0.5.2</a>.</p>
+<h3 id="bioimageiospec-05160-not-yet-released">bioimageio.spec 0.5.16.0 (not yet released)<a class="headerlink" href="#bioimageiospec-05160-not-yet-released" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>fix resolving <code>huggingface/{user_or_org}/{repo_name}/{version}</code> sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by <code>push_to_hub</code></li>
+<li>resolve <code>huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]</code> sources to the curated description in the Hugging Face dataset <code>bioimage-io/curated</code> (new setting <code>huggingface_curated_http_pattern</code>)</li>
+<li>resolve collection IDs through <code>collection_http_pattern</code> and remove the <code>id_map</code> and <code>resolve_draft</code> settings</li>
+<li>add 'local_files_only' to <code>puth_to_hub</code> to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)</li>
+<li><a href="#model-0516">model spec 0.5.16</a></li>
+</ul>
 <h3 id="bioimageiospec-05150">bioimageio.spec 0.5.15.0<a class="headerlink" href="#bioimageiospec-05150" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>fix floating point rounding issue in model.v0_5.SizeReference</li>
@@ -1176,6 +1184,10 @@ To keep this relation, but avoid overbearing post releases a library version num
 Here is a list of changes for each <code>type</code> and <code>format_version</code>.
 Note that 'generic' changes apply to <code>type</code> application, dataset and notebook of the same <code>format_versions</code>.
 If the changes also apply to <code>type</code> model, the coresponding model format version is noted, e.g. <a href="#generic-031-and-model-053">generic 0.3.1 and model 0.5.3</a>.</p>
+<h3 id="model-0516">model 0.5.16<a class="headerlink" href="#model-0516" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>Custom postprocessing can declare <code>blockwise: false</code> to run on the whole sample. The default is <code>true</code>.</li>
+</ul>
 <h3 id="model-0515">model 0.5.15<a class="headerlink" href="#model-0515" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>Non-breaking changes:</li>
