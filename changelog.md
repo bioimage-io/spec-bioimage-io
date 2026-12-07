@@ -17,6 +17,7 @@ This changelog includes implementation details and might reference [changes to t
 - resolve collection IDs through `collection_http_pattern` and remove the `id_map` and `resolve_draft` settings
 - add 'local_files_only' to `puth_to_hub` to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)
 - list `packaged_by` contributors after authors under **Shared by** in Hugging Face model cards and label them as packagers
+- add `OriginalResource` (generic 0.3) to reference an originally shared non-bioimage.io resource
 - [model spec 0.5.16](#model-0516)
 
 ### bioimageio.spec 0.5.15.0
@@ -447,6 +448,7 @@ If the changes also apply to `type` model, the coresponding model format version
 ### model 0.5.16
 
 - Custom postprocessing can declare `blockwise: false` to run on the whole sample. The default is `true`.
+- `parent` may alternatively reference the originally shared non-bioimage.io resource by `url` (`OriginalResource`).
 
 ### model 0.5.15
 

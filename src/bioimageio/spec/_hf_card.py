@@ -17,8 +17,10 @@ from bioimageio.spec.model.v0_5 import (
     IntervalOrRatioDataDescr,
     KerasHdf5WeightsDescr,
     KerasV3WeightsDescr,
+    LinkedModel,
     NominalOrOrdinalDataDescr,
     OnnxWeightsDescr,
+    OriginalResource,
     PytorchStateDictWeightsDescr,
     TensorflowJsWeightsDescr,
     TensorflowSavedModelBundleWeightsDescr,
@@ -386,10 +388,12 @@ def create_huggingface_model_card(
     else:
         task_type = ""
 
-    if model.parent:
-        finetuned_from = f"\n- **Finetuned from model:** {model.parent.id}"
+    if isinstance(model.parent, LinkedModel):
+        parent = f"\n- **Derived from model:** {model.parent.id}"
+    elif isinstance(model.parent, OriginalResource):
+        parent = f"\n- **Original resource:** [{model.parent.url}]({model.parent.url})"
     else:
-        finetuned_from = ""
+        parent = ""
 
     repository = (
         f"[{model.git_repo}]({model.git_repo})" if model.git_repo else "missing"
@@ -643,7 +647,8 @@ def create_huggingface_model_card(
 
     base_model = (
         f"\nbase_model: {model.parent.id[len('huggingface/') :]}"
-        if model.parent is not None and model.parent.id.startswith("huggingface/")
+        if isinstance(model.parent, LinkedModel)
+        and model.parent.id.startswith("huggingface/")
         else ""
     )
     dataset_meta = (
@@ -698,7 +703,7 @@ library_name: bioimageio{base_model}{dataset_meta}
 {model_version}{additional_model_doc}{developed_by}{funded_by}{shared_by}{model_type}{
         model_modality
     }{target_structures}{task_type}
-- **License:** {license}{finetuned_from}
+- **License:** {license}{parent}
 
 ## Model Sources
 

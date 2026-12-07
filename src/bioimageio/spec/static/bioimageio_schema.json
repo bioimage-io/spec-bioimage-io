@@ -1562,6 +1562,28 @@
       "title": "model.v0_5.NominalOrOrdinalDataDescr",
       "type": "object"
     },
+    "OriginalResource": {
+      "additionalProperties": false,
+      "description": "Reference to the originally shared non-bioimage.io resource.",
+      "properties": {
+        "url": {
+          "description": "A URL with the HTTP or HTTPS scheme.",
+          "examples": [
+            "https://example.com/original_model"
+          ],
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "HttpUrl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "generic.v0_3.OriginalResource",
+      "type": "object"
+    },
     "ParameterizedInputShape": {
       "additionalProperties": false,
       "description": "A sequence of valid shapes given by `shape_k = min + k * step for k in {0, 1, ...}`.",
@@ -12337,11 +12359,15 @@
               "$ref": "#/$defs/bioimageio__spec__model__v0_5__LinkedModel"
             },
             {
+              "$ref": "#/$defs/OriginalResource"
+            },
+            {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "The model from which this model is derived, e.g. by fine-tuning the weights."
+          "description": "The model from which this model is derived, e.g. by fine-tuning the weights.\nEither a bioimage.io model (`id` and optional `version`)\nor the originally shared non-bioimage.io resource (`url`),\ne.g. a model in its native format from which this model description was created.",
+          "title": "Parent"
         },
         "run_mode": {
           "anyOf": [

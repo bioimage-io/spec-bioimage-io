@@ -129,6 +129,7 @@ from ..generic.v0_3 import LicenseId as LicenseId
 from ..generic.v0_3 import LinkedResource as LinkedResource
 from ..generic.v0_3 import Maintainer as Maintainer
 from ..generic.v0_3 import OrcidId as OrcidId
+from ..generic.v0_3 import OriginalResource as OriginalResource
 from ..generic.v0_3 import RelativeFilePath as RelativeFilePath
 from ..generic.v0_3 import ResourceId as ResourceId
 from .v0_4 import Author as _Author_v0_4
@@ -4052,12 +4053,15 @@ class ModelDescr(GenericModelDescrBase):
     """The persons that have packaged and uploaded this model.
     Only required if those persons differ from the `authors`."""
 
-    parent: LinkedModel | None = None
-    """The model from which this model is derived, e.g. by fine-tuning the weights."""
+    parent: LinkedModel | OriginalResource | None = None
+    """The model from which this model is derived, e.g. by fine-tuning the weights.
+    Either a bioimage.io model (`id` and optional `version`)
+    or the originally shared non-bioimage.io resource (`url`),
+    e.g. a model in its native format from which this model description was created."""
 
     @model_validator(mode="after")
     def _validate_parent_is_not_self(self) -> Self:
-        if self.parent is not None and self.parent.id == self.id:
+        if isinstance(self.parent, LinkedModel) and self.parent.id == self.id:
             raise ValueError("A model description may not reference itself as parent.")
 
         return self

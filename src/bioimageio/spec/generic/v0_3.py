@@ -61,6 +61,7 @@ __all__ = [
     "LinkedResource",
     "Maintainer",
     "OrcidId",
+    "OriginalResource",
     "RelativeFilePath",
     "ResourceId",
     "Sha256",
@@ -210,6 +211,12 @@ class LinkedResource(LinkedResourceBase):
 
     id: ResourceId
     """A valid resource `id` from the official bioimage.io collection."""
+
+
+class OriginalResource(Node):
+    """Reference to the originally shared non-bioimage.io resource."""
+
+    url: Annotated[HttpUrl, Field(examples=["https://example.com/original_model"])]
 
 
 class BioimageioConfig(Node, extra="allow"):
