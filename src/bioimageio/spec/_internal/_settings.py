@@ -82,6 +82,23 @@ class Settings(
     - If no version is provided the "main" branch is used.
     - This method takes precedence over resolving via `id_map`.
     - If this endpoints fails, we fall back to `id_map`.
+    - Sources starting with "huggingface/bioimage-io/curated/models/" are resolved
+      with `huggingface_curated_http_pattern` instead.
+    """
+
+    huggingface_curated_http_pattern: str = (
+        "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/"
+        "{repo_id}/{version}/bioimageio.yaml"
+    )
+    """A pattern to map curated descriptions of Hugging Face models to bioimageio.yaml URLs.
+    Notes:
+    - Used for loading source strings of the form
+      "huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]",
+      the IDs used in the index of the Hugging Face dataset `bioimage-io/curated`.
+    - example use:
+      `load_description("huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3")`
+    - `{repo_id}` is filled with "{user_or_org}/{repo_name}" and `{version}` with the given
+      version as-is (e.g. "1.3"). If no version is provided "main" is used.
     """
 
     hypha_upload: str = (

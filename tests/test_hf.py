@@ -185,6 +185,23 @@ def test_push_to_hub_local_files_only(
             "huggingface/thefynnbe/ambitious-sloth/draft",
             "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/draft/package/bioimageio.yaml",
         ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/main/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/main/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/1.3/bioimageio.yaml",
+        ),
+        ("huggingface/bioimage-io/curated/models/thefynnbe", None),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3/x",
+            None,
+        ),
         ("huggingface/thefynnbe", None),
         ("https://huggingface.co/thefynnbe/ambitious-sloth", None),
     ],

@@ -136,6 +136,10 @@ def _open_bioimageio_zip(
     )
 
 
+HF_CURATED_PREFIX = "huggingface/bioimage-io/curated/models/"
+"""prefix of IDs of curated descriptions in the Hugging Face dataset `bioimage-io/curated`"""
+
+
 def resolve_huggingface_source(source: str) -> HttpUrl | None:
     """Map a `huggingface/{user_or_org}/{repo_name}[/{version}]` source string
     to the URL of its bioimageio.yaml file.
@@ -144,9 +148,27 @@ def resolve_huggingface_source(source: str) -> HttpUrl | None:
     matching the version tags created by `bioimageio.spec._hf.push_to_hub`.
     Without a version, the 'main' branch is used.
 
+    A source of the form
+    `huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]`
+    refers to the curated description of that model (version) in the Hugging Face dataset
+    `bioimage-io/curated` (see `Settings.huggingface_curated_http_pattern`).
+    Without a version, the description of the model's 'main' branch is used.
+
     Returns:
-        `None` if **source** is not of the above form.
+        `None` if **source** is not of one of the above forms.
     """
+    if source.startswith(HF_CURATED_PREFIX):
+        parts = source[len(HF_CURATED_PREFIX) :].split("/")
+        if len(parts) not in (2, 3) or not all(parts[:2]):
+            return None
+
+        version = (parts[2] if len(parts) == 3 else "") or "main"
+        return HttpUrl(
+            settings.huggingface_curated_http_pattern.format(
+                repo_id="/".join(parts[:2]), version=version
+            )
+        )
+
     if not source.startswith("huggingface/") or source.count("/") < 2:
         return None
 
