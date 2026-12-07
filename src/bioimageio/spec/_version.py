@@ -1,4 +1,4 @@
-VERSION = "0.5.15.0"
+VERSION = "0.5.16.0"
 """bioimageio.spec version as MAJOR.MINOR.PATCH.LIB
 
 MAJOR.MINOR.PATCH correspond to the latest model description format version implemented.

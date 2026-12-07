@@ -1442,6 +1442,7 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
 
         postprocessing:
           - id: custom
+            blockwise: false           # run on the whole sample
             callable: my_postprocess   # class or function name in source
             source: my_postprocess.py  # packaged alongside weights
             sha256: <hash>             # sha256 of the source file
@@ -1459,6 +1460,12 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
     else:
         id: Literal["custom"]
 
+    blockwise: bool = True
+    """Whether the operation can run on individual blocks.
+
+    Set to `false` to process the whole sample after output blocks are assembled.
+    """
+
     callable: Annotated[
         str,
         Field(examples=["my_postprocess_factory", "MyPostprocessClass"]),
@@ -1466,8 +1473,8 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
     """Name of the callable class or factory function defined in ``source``.
 
     At runtime: ``op = callable(**kwargs)``, then ``result = op(*output_tensors)``
-    per image.  Both a class with ``__call__`` and a factory function returning
-    a callable satisfy this protocol."""
+    for the current block or whole sample. Both a class with ``__call__`` and a
+    factory function returning a callable satisfy this protocol."""
 
     source: Annotated[FileSource, AfterValidator(wo_special_file_name)]
     """Python source file (included when packaging the model)."""
@@ -3617,11 +3624,11 @@ class ModelDescr(GenericModelDescrBase):
     These fields are typically stored in a YAML file which we call a model resource description file (model RDF).
     """
 
-    implemented_format_version: ClassVar[Literal["0.5.15"]] = "0.5.15"
+    implemented_format_version: ClassVar[Literal["0.5.16"]] = "0.5.16"
     if TYPE_CHECKING:
-        format_version: Literal["0.5.15"] = "0.5.15"
+        format_version: Literal["0.5.16"] = "0.5.16"
     else:
-        format_version: Literal["0.5.15"]
+        format_version: Literal["0.5.16"]
         """Version of the bioimage.io model description specification used.
         When creating a new model always use the latest micro/patch version described here.
         The `format_version` is important for any consumer software to understand how to parse the fields.
@@ -4638,7 +4645,7 @@ class _ModelConv(Converter[_ModelDescr_v0_4, ModelDescr]):
             covers=[{"source": c} for c in src.covers],  # pyright: ignore[reportArgumentType]
             description=src.description,
             documentation={"source": src.documentation} if src.documentation else None,  # pyright: ignore[reportArgumentType]
-            format_version="0.5.15",
+            format_version=ModelDescr.implemented_format_version,
             git_repo=src.git_repo,  # pyright: ignore[reportArgumentType]
             icon={"source": src.icon} if src.icon else None,  # pyright: ignore[reportArgumentType]
             id=None if src.id is None else ModelId(src.id),

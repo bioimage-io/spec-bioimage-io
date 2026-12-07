@@ -802,24 +802,32 @@ def test_custom_postprocessing_source_required():
         )
 
 
-def test_custom_postprocessing_in_union():
-    from pydantic import RootModel
+@pytest.mark.parametrize("blockwise", [None, True, False])
+def test_custom_postprocessing_blockwise(
+    model_data: dict[str, Any], blockwise: bool | None
+):
+    from bioimageio.spec.model.v0_5 import CustomProcessingDescr
 
-    from bioimageio.spec.model.v0_5 import PostprocessingDescr
-
-    class _M(RootModel[PostprocessingDescr]):
-        pass
+    custom: dict[str, Any] = {
+        "id": "custom",
+        "callable": "my_postprocess",
+        "source": "my_postprocess.py",
+    }
+    if blockwise is None:
+        model_data["format_version"] = "0.5.15"
+    else:
+        custom["blockwise"] = blockwise
+    model_data["outputs"][0]["postprocessing"] = [custom]
 
     with ValidationContext(perform_io_checks=False):
-        result = _M.model_validate(
-            {
-                "id": "custom",
-                "callable": "my_postprocess",
-                "source": "my_postprocess.py",
-                "sha256": "b" * 64,
-            }
-        )
-    assert result.root.id == "custom"
+        result = ModelDescr.model_validate(model_data)
+
+    op = result.outputs[0].postprocessing[0]
+    assert isinstance(op, CustomProcessingDescr)
+    assert op.blockwise is (True if blockwise is None else blockwise)
+
+    output = result.model_dump(mode="json", exclude_unset=True)["outputs"][0]
+    assert output["postprocessing"][0].get("blockwise") is blockwise
 
 
 def test_custom_op_class_style():
