@@ -49,16 +49,16 @@ class Settings(
     """Wether or not the execution happens in a continuous integration (CI) environment."""
 
     collection_http_pattern: str | Sequence[str] = (
+        "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/bioimageio.yaml?version={version}",
+        "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/rdf.yaml?version={version}",
         "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/bioimageio.yaml",
         "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/rdf.yaml",
     )
-    """A pattern or ordered sequence of patterns to map bioimageio IDs to bioimageio.yaml URLs.
+    """A pattern or ordered sequence of patterns to map collection IDs to bioimageio.yaml URLs.
     Notes:
     - '{bioimageio_id}' is replaced with user query,
       e.g. "affable-shark" when calling `load_description("affable-shark")`.
     - Multiple patterns are tried in order until one succeeds.
-    - This method takes precedence over resolving via `id_map`.
-    - If all endpoints fail, we fall back to `id_map`.
     """
 
     github_username: str | None = None
@@ -80,8 +80,6 @@ class Settings(
     - `{branch}` is filled with the given {version} as-is (a git tag or branch name, e.g. "1.3"),
       matching the version tags created by `bioimageio.spec._hf.push_to_hub`.
     - If no version is provided the "main" branch is used.
-    - This method takes precedence over resolving via `id_map`.
-    - If this endpoints fails, we fall back to `id_map`.
     - Sources starting with "huggingface/bioimage-io/curated/models/" are resolved
       with `huggingface_curated_http_pattern` instead.
     """
@@ -116,9 +114,6 @@ class Settings(
         2. Generate a new token at https://bioimage.io/#/api?tab=hypha-rpc
     """
 
-    id_map: str = "https://bioimage-io.github.io/collection/id_map.json"
-    """URL to bioimageio id_map.json to resolve resource IDs."""
-
     log_warnings: bool = True
     """Log validation warnings to console."""
 
@@ -127,15 +122,6 @@ class Settings(
     e.g. downloading a remote files.
 
     Existence of any local absolute file paths is still being checked."""
-
-    resolve_draft: bool = True
-    """Flag to resolve draft resource versions following the pattern
-    <resource id>/draft.
-
-    Note that anyone may stage a new draft and that such a draft version
-    may not have been reviewed yet.
-    Set this flag to False to avoid this potential security risk
-    and disallow loading draft versions."""
 
     user_agent: str | None = None
     """user agent for http requests"""

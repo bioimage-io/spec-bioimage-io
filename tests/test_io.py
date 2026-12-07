@@ -1,9 +1,11 @@
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
+from respx import MockRouter
 
 from bioimageio.spec._internal.io import BioimageioYamlContent
 from bioimageio.spec._internal.validation_context import ValidationContext
@@ -19,19 +21,20 @@ def test_load_non_existing_rdf():
 
 
 @pytest.mark.parametrize(
-    "rid",
+    "source, query",
     [
-        "invigorating-lab-coat",
-        "invigorating-lab-coat/1",
-        "10.5281/zenodo.11092896",  # backup doi of version 1
-        "10.5281/zenodo.11092895",  # concept doi of backup
+        ("invigorating-lab-coat", ""),
+        ("invigorating-lab-coat/v0", "version=v0"),
     ],
 )
-def test_load_by_id(rid: str):
+def test_load_by_id(source: str, query: str):
     from bioimageio.spec._internal.io_utils import open_bioimageio_yaml
 
-    rdf = open_bioimageio_yaml(rid).content
-    assert rdf["id"] == "invigorating-lab-coat"
+    opened = open_bioimageio_yaml(source)
+
+    assert opened.content["id"] == "invigorating-lab-coat"
+    assert opened.original_source_name is not None
+    assert urlsplit(opened.original_source_name).query == query
 
 
 def test_load_description_again(unet2d_data: BioimageioYamlContent):
@@ -116,40 +119,52 @@ def test_open_bioimageio_yaml_forwards_progressbar_to_reader(
     assert seen_kwargs["progressbar"] is False
 
 
-def test_open_bioimageio_yaml_forwards_progressbar_to_id_map_entry(
+@pytest.mark.parametrize(
+    "source, url",
+    [
+        (
+            "huggingface/org/repo/1.3",
+            "https://example.com/hub/org/repo/1.3/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/org/repo/1.3",
+            "https://example.com/curated/org/repo/1.3/bioimageio.yaml",
+        ),
+    ],
+)
+def test_open_bioimageio_yaml_uses_huggingface_pattern_for_id(
     monkeypatch: pytest.MonkeyPatch,
+    respx_mock: MockRouter,
+    source: str,
+    url: str,
 ):
     from bioimageio.spec._internal import io_utils
 
-    seen_progressbar: list[Any] = []
+    monkeypatch.setattr(
+        io_utils.settings,
+        "huggingface_http_pattern",
+        "https://example.com/hub/{repo_id}/{branch}/bioimageio.yaml",
+    )
+    monkeypatch.setattr(
+        io_utils.settings,
+        "huggingface_curated_http_pattern",
+        "https://example.com/curated/{repo_id}/{version}/bioimageio.yaml",
+    )
+    route = respx_mock.get(url).mock(
+        httpx.Response(200, content=b"type: dataset\nformat_version: 0.3.0\n")
+    )
 
-    class Reader:
-        is_zipfile = False
-
-        def read(self) -> bytes:
-            return b"type: dataset\nformat_version: 0.3.0\n"
-
-    class Entry:
-        source = "https://example.com/bioimageio.yaml"
-
-        def get_reader(self, *, progressbar: Any = None) -> Reader:
-            seen_progressbar.append(progressbar)
-            return Reader()
-
-    def fake_interprete_file_source(source: Any) -> Any:
-        raise FileNotFoundError(source)
-
-    monkeypatch.setattr(io_utils, "interprete_file_source", fake_interprete_file_source)
-    monkeypatch.setattr(io_utils, "get_id_map", lambda: {"collection-id": Entry()})
-
-    opened = io_utils.open_bioimageio_yaml("collection-id", progressbar=False)
+    with ValidationContext(disable_cache=True):
+        opened = io_utils.open_bioimageio_yaml(source, progressbar=False)
 
     assert opened.content == {"type": "dataset", "format_version": "0.3.0"}
-    assert seen_progressbar == [False]
+    assert opened.original_source_name == url
+    assert respx_mock.calls == [route.calls.last]
 
 
+@pytest.mark.parametrize("second_status", [200, 404])
 def test_open_bioimageio_yaml_tries_collection_http_patterns_in_order(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, second_status: int
 ):
     from bioimageio.spec._internal import io_utils
 
@@ -159,7 +174,7 @@ def test_open_bioimageio_yaml_tries_collection_http_patterns_in_order(
         assert follow_redirects
         requested_urls.append(str(url))
         return httpx.Response(
-            404 if str(url).endswith("missing.yaml") else 200,
+            404 if str(url).endswith("missing.yaml") else second_status,
             content=b"type: dataset\nformat_version: 0.3.0\n",
             request=httpx.Request("GET", str(url)),
         )
@@ -178,13 +193,19 @@ def test_open_bioimageio_yaml_tries_collection_http_patterns_in_order(
         ),
     )
 
-    opened = io_utils.open_bioimageio_yaml("collection-id")
+    if second_status == 200:
+        opened = io_utils.open_bioimageio_yaml("collection-id")
+        assert opened.original_file_name == "bioimageio.yaml"
+    else:
+        with pytest.raises(
+            ValueError, match="Could not resolve collection ID 'collection-id'"
+        ):
+            _ = io_utils.open_bioimageio_yaml("collection-id")
 
     assert requested_urls == [
         "https://example.com/collection-id/missing.yaml",
         "https://example.com/collection-id/bioimageio.yaml",
     ]
-    assert opened.original_file_name == "bioimageio.yaml"
 
 
 def test_load_dataset_description(covid_if_dataset_path: Path, tmp_path: Path):

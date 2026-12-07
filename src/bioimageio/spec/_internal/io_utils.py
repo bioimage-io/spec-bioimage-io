@@ -6,9 +6,7 @@ import shutil
 import zipfile
 from collections.abc import Callable, Mapping
 from contextlib import nullcontext
-from difflib import get_close_matches
 from pathlib import Path
-from types import MappingProxyType
 from typing import IO, Any, cast
 from zipfile import ZipFile
 
@@ -17,7 +15,7 @@ import numpy
 import pydantic
 from loguru import logger
 from numpy.typing import NDArray
-from pydantic import BaseModel, FilePath, NewPath, RootModel
+from pydantic import BaseModel, FilePath, NewPath
 from ruyaml import YAML
 from typing_extensions import Unpack
 
@@ -28,7 +26,6 @@ from .io import (
     BioimageioYamlContentView,
     FileDescr,
     HashKwargs,
-    LightHttpFileDescr,
     OpenedBioimageioYaml,
     RelativeFilePath,
     YamlValue,
@@ -43,8 +40,7 @@ from .progress import ProgressbarLike
 from .root_url import RootHttpUrl
 from .types import PermissiveFileSource
 from .url import HttpUrl
-from .utils import cache
-from .validation_context import ValidationContext, get_validation_context
+from .validation_context import ValidationContext
 
 _yaml_load = YAML(typ="safe")
 
@@ -157,33 +153,26 @@ def resolve_huggingface_source(source: str) -> HttpUrl | None:
     Returns:
         `None` if **source** is not of one of the above forms.
     """
-    if source.startswith(HF_CURATED_PREFIX):
-        parts = source[len(HF_CURATED_PREFIX) :].split("/")
-        if len(parts) not in (2, 3) or not all(parts[:2]):
-            return None
+    curated = source.startswith(HF_CURATED_PREFIX)
+    prefix = HF_CURATED_PREFIX if curated else "huggingface/"
+    if not source.startswith(prefix):
+        return None
 
-        version = (parts[2] if len(parts) == 3 else "") or "main"
+    parts = source[len(prefix) :].split("/")
+    if len(parts) not in (2, 3) or not all(parts[:2]):
+        return None
+
+    repo_id = "/".join(parts[:2])
+    version = (parts[2] if len(parts) == 3 else "") or "main"
+    if curated:
         return HttpUrl(
             settings.huggingface_curated_http_pattern.format(
-                repo_id="/".join(parts[:2]), version=version
+                repo_id=repo_id, version=version
             )
         )
 
-    if not source.startswith("huggingface/") or source.count("/") < 2:
-        return None
-
-    if source.count("/") == 2:
-        # huggingface/{user_or_org}/{repo_name}
-        repo_id = source[len("huggingface/") :]
-        revision = "main"
-    else:
-        # huggingface/{user_or_org}/{repo_name}/
-        # huggingface/{user_or_org}/{repo_name}/{version}
-        repo_id, version = source[len("huggingface/") :].rsplit("/", 1)
-        revision = version or "main"
-
     return HttpUrl(
-        settings.huggingface_http_pattern.format(repo_id=repo_id, branch=revision)
+        settings.huggingface_http_pattern.format(repo_id=repo_id, branch=version)
     )
 
 
@@ -232,9 +221,28 @@ def open_bioimageio_yaml(
             collection_patterns = (collection_patterns,) if collection_patterns else ()
 
         collection_pattern_errors: list[str] = []
+        source_parts = source.split("/")
+        if len(source_parts) < 2:
+            version = None
+            source_wo_version = source
+        elif source_parts[0] != "bioimage-io" or len(source_parts) > 2:
+            version = source_parts[-1]
+            source_wo_version = "/".join(source_parts[:-1])
+        else:
+            version = None
+            source_wo_version = source
+
         for pattern in collection_patterns:
             with ValidationContext(perform_io_checks=False):
-                url = HttpUrl(pattern.format(bioimageio_id=source))
+                if "{version}" in pattern:
+                    if version is None:
+                        continue
+
+                    url = HttpUrl(
+                        pattern.format(bioimageio_id=source_wo_version, version=version)
+                    )
+                else:
+                    url = HttpUrl(pattern.format(bioimageio_id=source))
 
             try:
                 r = httpx.get(url, follow_redirects=True)
@@ -258,42 +266,13 @@ def open_bioimageio_yaml(
                     unparsed_content=unparsed_content,
                 )
 
-        collection_pattern_error_msg = "".join(
-            f"\n{error}" for error in collection_pattern_errors
-        )
+        if not collection_pattern_errors:
+            raise
 
-        if not isinstance(settings.id_map, str) or "/" not in settings.id_map:
-            raise ValueError(
-                f"BIOIMAGEIO_ID_MAP: Invalid id map url {settings.id_map}.{collection_pattern_error_msg}"
-            ) from e
-
-        id_map = get_id_map()
-        if not id_map:
-            raise ValueError(
-                f"BIOIMAGEIO_ID_MAP: Empty (or unavailable) id map from {settings.id_map}.{collection_pattern_error_msg}"
-            ) from e
-
-        if id_map and source not in id_map:
-            close_matches = get_close_matches(source, id_map)
-            if len(close_matches) == 0:
-                raise ValueError(
-                    f"BIOIMAGEIO_ID_MAP: '{source}' not found in {settings.id_map}.{collection_pattern_error_msg}"
-                ) from e
-
-            if len(close_matches) == 1:
-                did_you_mean = f" Did you mean '{close_matches[0]}'?"
-            else:
-                did_you_mean = f" Did you mean any of {close_matches}?"
-
-            raise ValueError(
-                f"BIOIMAGEIO_ID_MAP: '{source}' not found in {settings.id_map}.{did_you_mean}{collection_pattern_error_msg}"
-            ) from e
-
-        entry = id_map[source]
-        logger.info("loading {} from {}", source, entry.source)
-        reader = entry.get_reader(progressbar=progressbar)
-        with get_validation_context().replace(perform_io_checks=False):
-            src = HttpUrl(entry.source)
+        raise ValueError(
+            f"Could not resolve collection ID '{source}'.\n"
+            + "\n".join(collection_pattern_errors)
+        ) from e
 
     if reader.is_zipfile:
         return _open_bioimageio_zip(ZipFile(reader), original_source_name=str(src))
@@ -322,41 +301,6 @@ def open_bioimageio_yaml(
         original_file_name=extract_file_name(src),
         unparsed_content=unparsed_content,
     )
-
-
-_IdMap = RootModel[dict[str, LightHttpFileDescr]]
-
-
-def _get_id_map_impl(url: str) -> dict[str, LightHttpFileDescr]:
-    if not isinstance(url, str) or "/" not in url:
-        logger.opt(depth=1).error("invalid id map url: {}", url)
-    try:
-        id_map_raw: Any = httpx.get(
-            url, timeout=settings.http_timeout, follow_redirects=True
-        ).json()
-    except Exception as e:
-        logger.opt(depth=1).error("failed to get {}: {}", url, e)
-        return {}
-
-    id_map = _IdMap.model_validate(id_map_raw)
-    return id_map.root
-
-
-@cache
-def get_id_map() -> Mapping[str, LightHttpFileDescr]:
-    try:
-        if settings.resolve_draft:
-            ret = _get_id_map_impl(settings.id_map_draft)
-        else:
-            ret = {}
-
-        ret.update(_get_id_map_impl(settings.id_map))
-
-    except Exception as e:
-        logger.error("failed to get resource id map: {}", e)
-        ret = {}
-
-    return MappingProxyType(ret)
 
 
 def write_content_to_zip(

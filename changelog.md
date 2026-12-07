@@ -14,6 +14,7 @@ This changelog includes implementation details and might reference [changes to t
 
 - fix resolving `huggingface/{user_or_org}/{repo_name}/{version}` sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by `push_to_hub`
 - resolve `huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]` sources to the curated description in the Hugging Face dataset `bioimage-io/curated` (new setting `huggingface_curated_http_pattern`)
+- resolve collection IDs through `collection_http_pattern` and remove the `id_map` and `resolve_draft` settings
 - add 'local_files_only' to `puth_to_hub` to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)
 - [model spec 0.5.16](#model-0516)
 

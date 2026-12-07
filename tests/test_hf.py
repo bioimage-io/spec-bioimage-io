@@ -203,6 +203,8 @@ def test_push_to_hub_local_files_only(
             None,
         ),
         ("huggingface/thefynnbe", None),
+        ("huggingface/thefynnbe//1.3", None),
+        ("huggingface/thefynnbe/ambitious-sloth/1.3/x", None),
         ("https://huggingface.co/thefynnbe/ambitious-sloth", None),
     ],
 )
