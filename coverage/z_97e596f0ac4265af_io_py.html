@@ -55,8 +55,8 @@
         </aside>
         <h2>
             <span class="text">525 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">395<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">130<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">393<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">132<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">32<span class="text"> excluded</span></button>
         </h2>
         <p class="text">
@@ -64,8 +64,8 @@
             <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a id="nextFileLink" class="nav" href="z_97e596f0ac4265af_io_basics_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.3">coverage.py v7.17.3</a>,
-            created at 2026-11-17 15:59 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-07 14:12 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -185,7 +185,7 @@
     <p class="run run2"><span class="n"><a id="t103" href="#t103">103</a></span><span class="t">        <span class="op">|</span> <span class="key">None</span> <span class="op">=</span> <span class="key">None</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t104" href="#t104">104</a></span><span class="t">    <span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">BytesReader</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t105" href="#t105">105</a></span><span class="t">        <span class="str">&quot;&quot;&quot;open the file source (download if needed)&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t106" href="#t106">106</a></span><span class="t">        <span class="key">return</span> <span class="nam">get_reader</span><span class="op">(</span><span class="nam">self</span><span class="op">.</span><span class="nam">source</span><span class="op">,</span> <span class="nam">sha256</span><span class="op">=</span><span class="nam">self</span><span class="op">.</span><span class="nam">sha256</span><span class="op">,</span> <span class="nam">progressbar</span><span class="op">=</span><span class="nam">progressbar</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t106" href="#t106">106</a></span><span class="t">        <span class="key">return</span> <span class="nam">get_reader</span><span class="op">(</span><span class="nam">self</span><span class="op">.</span><span class="nam">source</span><span class="op">,</span> <span class="nam">sha256</span><span class="op">=</span><span class="nam">self</span><span class="op">.</span><span class="nam">sha256</span><span class="op">,</span> <span class="nam">progressbar</span><span class="op">=</span><span class="nam">progressbar</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t107" href="#t107">107</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t108" href="#t108">108</a></span><span class="t">    <span class="nam">download</span> <span class="op">=</span> <span class="nam">get_reader</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t109" href="#t109">109</a></span><span class="t">    <span class="str">&quot;&quot;&quot;alias for get_reader() method&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
@@ -1210,7 +1210,7 @@
     <p class="exc show_exc"><span class="n"><a id="t1128" href="#t1128">1128</a></span><span class="t">            <span class="nam">assert_never</span><span class="op">(</span><span class="nam">src</span><span class="op">.</span><span class="nam">source</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1129" href="#t1129">1129</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1130" href="#t1130">1130</a></span><span class="t">        <span class="key">if</span> <span class="nam">url</span> <span class="key">in</span> <span class="nam">unique</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t1131" href="#t1131">1131</a></span><span class="t">            <span class="key">continue</span>  <span class="com"># skip duplicate URLs</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t1131" href="#t1131">1131</a></span><span class="t">            <span class="key">continue</span>  <span class="com"># skip duplicate URLs</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1132" href="#t1132">1132</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1133" href="#t1133">1133</a></span><span class="t">        <span class="nam">unique</span><span class="op">.</span><span class="nam">add</span><span class="op">(</span><span class="nam">url</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1134" href="#t1134">1134</a></span><span class="t">        <span class="nam">_</span> <span class="op">=</span> <span class="nam">src</span><span class="op">.</span><span class="nam">download</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
@@ -1222,8 +1222,8 @@
             <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a class="nav" href="z_97e596f0ac4265af_io_basics_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.3">coverage.py v7.17.3</a>,
-            created at 2026-11-17 15:59 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-07 14:12 +0000
         </p>
     </div>
 </footer>
