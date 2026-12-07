@@ -341,10 +341,15 @@ def create_huggingface_model_card(
     else:
         funded_by = ""
 
-    if model.authors:
-        shared_by = "\n- **Shared by:** " + (
-            "".join(
-                f"\n    - {a.name}"
+    shared_by = ""
+    if model.authors or model.packaged_by:
+        shared_by = "\n- **Shared by:** "
+        for contributors, role in (
+            (model.authors, ""),
+            (model.packaged_by, " (packaged this model for bioimageio compatibility)"),
+        ):
+            shared_by += "".join(
+                f"\n    - {a.name}{role}"
                 + (f", {a.affiliation}" if a.affiliation else "")
                 + (
                     f", [https://orcid.org/{a.orcid}](https://orcid.org/{a.orcid})"
@@ -356,11 +361,8 @@ def create_huggingface_model_card(
                     if a.github_user
                     else ""
                 )
-                for a in model.authors
+                for a in contributors
             )
-        )
-    else:
-        shared_by = ""
 
     if model.config.bioimageio.architecture_type:
         model_type = f"\n- **Model type:** {model.config.bioimageio.architecture_type}"

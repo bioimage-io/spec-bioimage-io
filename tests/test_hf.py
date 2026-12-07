@@ -4,6 +4,7 @@ import pytest
 
 from bioimageio.spec import load_model_description
 from bioimageio.spec.model.v0_5 import (
+    Author,
     DatasetId,
     Evaluation,
     HttpUrl,
@@ -132,6 +133,9 @@ def test_push_to_hub_local_files_only(
         unet2d_path, format_version="latest", perform_io_checks=False
     )
     model.id = ModelId("unet2d_nuclei_broad")
+    model.packaged_by = [
+        Author(name="Package Contributor", affiliation="Packaging Lab")
+    ]
     with ValidationContext(perform_io_checks=False):
         remote_root = HttpUrl("https://example.com/model")
         assert model.weights.onnx is not None
@@ -164,6 +168,11 @@ def test_push_to_hub_local_files_only(
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert f"]({remote_root}/docs.md)" in readme
     assert f"]({remote_root}/cover.png)" in readme
+    shared_by = readme.split("- **Shared by:**", 1)[1].split("\n- ", 1)[0]
+    assert f"\n    - {model.authors[0].name}" in shared_by
+    assert shared_by.endswith(
+        "\n    - Package Contributor (packaged this model for bioimageio compatibility), Packaging Lab"
+    )
 
 
 @pytest.mark.parametrize(
