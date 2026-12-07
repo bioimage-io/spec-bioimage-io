@@ -116,15 +116,8 @@ class Settings(
         2. Generate a new token at https://bioimage.io/#/api?tab=hypha-rpc
     """
 
-    id_map: str = (
-        "https://uk1s3.embassy.ebi.ac.uk/public-datasets/bioimage.io/id_map.json"
-    )
+    id_map: str = "https://bioimage-io.github.io/collection/id_map.json"
     """URL to bioimageio id_map.json to resolve resource IDs."""
-
-    id_map_draft: str = (
-        "https://uk1s3.embassy.ebi.ac.uk/public-datasets/bioimage.io/id_map_draft.json"
-    )
-    """URL to bioimageio id_map_draft.json to resolve draft IDs ending with '/draft'."""
 
     log_warnings: bool = True
     """Log validation warnings to console."""
