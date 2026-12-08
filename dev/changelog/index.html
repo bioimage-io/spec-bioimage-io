@@ -743,6 +743,7 @@ In this file we log both:</p>
 <li>resolve collection IDs through <code>collection_http_pattern</code> and remove the <code>id_map</code> and <code>resolve_draft</code> settings</li>
 <li>add 'local_files_only' to <code>puth_to_hub</code> to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)</li>
 <li>list <code>packaged_by</code> contributors after authors under <strong>Shared by</strong> in Hugging Face model cards and label them as packagers</li>
+<li>add <code>OriginalResource</code> (generic 0.3) to reference an originally shared non-bioimage.io resource</li>
 <li><a href="#model-0516">model spec 0.5.16</a></li>
 </ul>
 <h3 id="bioimageiospec-05150">bioimageio.spec 0.5.15.0<a class="headerlink" href="#bioimageiospec-05150" title="Anchor link to this section for reference">¤</a></h3>
@@ -1188,6 +1189,7 @@ If the changes also apply to <code>type</code> model, the coresponding model for
 <h3 id="model-0516">model 0.5.16<a class="headerlink" href="#model-0516" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>Custom postprocessing can declare <code>blockwise: false</code> to run on the whole sample. The default is <code>true</code>.</li>
+<li><code>parent</code> may alternatively reference the originally shared non-bioimage.io resource by <code>url</code> (<code>OriginalResource</code>).</li>
 </ul>
 <h3 id="model-0515">model 0.5.15<a class="headerlink" href="#model-0515" title="Anchor link to this section for reference">¤</a></h3>
 <ul>

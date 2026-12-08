@@ -5496,6 +5496,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
     <span class="n"><span title="bioimageio.spec.update_format(output)">output</span></span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="typing.TextIO">TextIO</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n"><span title="bioimageio.spec.update_format(exclude_defaults)">exclude_defaults</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n"><span title="bioimageio.spec.update_format(perform_io_checks)">perform_io_checks</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n"><span title="bioimageio.spec.update_format(sha256)">sha256</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="bioimageio/spec/common/#bioimageio.spec.common.Sha256">Sha256</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.spec.LatestResourceDescr">LatestResourceDescr</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" href="bioimageio/spec/common/#bioimageio.spec.common.InvalidDescr">InvalidDescr</a></span>
 </code></pre></div>
 
@@ -5510,8 +5511,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/spec/_update.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">25</span>
-<span class="normal">26</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">26</span>
 <span class="normal">27</span>
 <span class="normal">28</span>
 <span class="normal">29</span>
@@ -5574,7 +5574,10 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
 <span class="normal">86</span>
 <span class="normal">87</span>
 <span class="normal">88</span>
-<span class="normal">89</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_format</span><span class="p">(</span>
+<span class="normal">89</span>
+<span class="normal">90</span>
+<span class="normal">91</span>
+<span class="normal">92</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_format</span><span class="p">(</span>
     <span class="n">source</span><span class="p">:</span> <span class="n">ResourceDescr</span>
     <span class="o">|</span> <span class="n">PermissiveFileSource</span>
     <span class="o">|</span> <span class="n">ZipFile</span>
@@ -5585,6 +5588,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
     <span class="n">output</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="n">TextIO</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">exclude_defaults</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">perform_io_checks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">sha256</span><span class="p">:</span> <span class="n">Sha256</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LatestResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Update a resource description.</span>
 
@@ -5613,6 +5617,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
             <span class="n">source</span><span class="p">,</span>
             <span class="n">perform_io_checks</span><span class="o">=</span><span class="n">perform_io_checks</span><span class="p">,</span>
             <span class="n">format_version</span><span class="o">=</span><span class="n">LATEST</span><span class="p">,</span>
+            <span class="n">sha256</span><span class="o">=</span><span class="n">sha256</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">output</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -5658,6 +5663,9 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
     <span class="o">|</span> <span class="n"><span title="zipfile.ZipFile">ZipFile</span></span>
     <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.spec.ResourceDescr">ResourceDescr</a></span>
     <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" href="bioimageio/spec/common/#bioimageio.spec.common.BioimageioYamlContent">BioimageioYamlContent</a></span><span class="p">,</span>
+    <span class="o">/</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n"><span title="bioimageio.spec.update_hashes(sha256)">sha256</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" href="bioimageio/spec/common/#bioimageio.spec.common.Sha256">Sha256</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" href="#bioimageio.spec.ResourceDescr">ResourceDescr</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" href="bioimageio/spec/common/#bioimageio.spec.common.InvalidDescr">InvalidDescr</a></span>
 </code></pre></div>
 
@@ -5669,10 +5677,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/bioimageio/spec/_update.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 92</span>
-<span class="normal"> 93</span>
-<span class="normal"> 94</span>
-<span class="normal"> 95</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 95</span>
 <span class="normal"> 96</span>
 <span class="normal"> 97</span>
 <span class="normal"> 98</span>
@@ -5687,9 +5692,16 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
 <span class="normal">107</span>
 <span class="normal">108</span>
 <span class="normal">109</span>
-<span class="normal">110</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_hashes</span><span class="p">(</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_hashes</span><span class="p">(</span>
     <span class="n">source</span><span class="p">:</span> <span class="n">PermissiveFileSource</span> <span class="o">|</span> <span class="n">ZipFile</span> <span class="o">|</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">BioimageioYamlContent</span><span class="p">,</span>
     <span class="o">/</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">sha256</span><span class="p">:</span> <span class="n">Sha256</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ResourceDescr</span> <span class="o">|</span> <span class="n">InvalidDescr</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Update hash values of the files referenced in **source**."""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">ResourceDescrBase</span><span class="p">):</span>
@@ -5705,7 +5717,7 @@ use <code>save_bioimageio_package</code> or <code>save_bioimageio_package_as_fol
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">build_description</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">load_description</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">perform_io_checks</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">load_description</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">perform_io_checks</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="n">sha256</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
