@@ -10,6 +10,16 @@ In this file we log both:
 
 This changelog includes implementation details and might reference [changes to the Resource Description Format](#changes-to-the-resource-description-format), e.g. in entry [bioimageio.spec 0.5.2](#bioimageiospec-052).
 
+### bioimageio.spec 0.5.16.0
+
+- fix resolving `huggingface/{user_or_org}/{repo_name}/{version}` sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by `push_to_hub`
+- resolve `huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]` sources to the curated description in the Hugging Face dataset `bioimage-io/curated` (new setting `huggingface_curated_http_pattern`)
+- resolve collection IDs through `collection_http_pattern` and remove the `id_map` and `resolve_draft` settings
+- add 'local_files_only' to `puth_to_hub` to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)
+- list `packaged_by` contributors after authors under **Shared by** in Hugging Face model cards and label them as packagers
+- add `OriginalResource` (generic 0.3) to reference an originally shared non-bioimage.io resource
+- [model spec 0.5.16](#model-0516)
+
 ### bioimageio.spec 0.5.15.0
 
 - fix floating point rounding issue in model.v0_5.SizeReference
@@ -434,6 +444,11 @@ Which fields a resource description field has and how they are to be interpreted
 Here is a list of changes for each `type` and `format_version`.
 Note that 'generic' changes apply to `type` application, dataset and notebook of the same `format_versions`.
 If the changes also apply to `type` model, the coresponding model format version is noted, e.g. [generic 0.3.1 and model 0.5.3](#generic-031-and-model-053).
+
+### model 0.5.16
+
+- Custom postprocessing can declare `blockwise: false` to run on the whole sample. The default is `true`.
+- `parent` may alternatively reference the originally shared non-bioimage.io resource by `url` (`OriginalResource`).
 
 ### model 0.5.15
 

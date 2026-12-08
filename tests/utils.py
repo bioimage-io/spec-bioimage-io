@@ -14,6 +14,7 @@ from zipfile import ZipFile
 import jsonschema
 import pytest
 from deepdiff.diff import DeepDiff
+from deepdiff.model import DiffLevel
 from pydantic import (
     DirectoryPath,
     RootModel,
@@ -37,8 +38,9 @@ from bioimageio.spec.notebook.v0_2 import NotebookDescr as NotebookDescr02
 
 unset = object()
 
+run_expensive_tests = os.getenv("RUN_EXPENSIVE_TESTS") == "true"
 expensive_test = pytest.mark.skipif(
-    (run := os.getenv("RUN_EXPENSIVE_TESTS")) != "true",
+    not run_expensive_tests,
     reason="Skipping expensive test (enable by RUN_EXPENSIVE_TESTS='true')",
 )
 
@@ -226,27 +228,67 @@ def assert_rdf_dict_equal(
     *,
     ignore_known_rdf_diffs: bool = False,
 ):
-    diff: Any = DeepDiff(expected, actual)
+    diff: Any = DeepDiff(expected, actual, view="tree")
     if ignore_known_rdf_diffs:
-        slim_diff = deepcopy(diff)
-        VC = "values_changed"
-        k: Any
-        for k in diff.get(VC, {}):
-            if (
-                isinstance(k, str)
-                and k.startswith("root['cite'][")
-                and k.endswith("]['doi']")
-                and any(diff[VC][k]["old_value"].startswith(dp) for dp in DOI_PREFIXES)
-            ):
-                # 1. we dop 'https://doi.org/' from cite.i.doi field
-                slim_diff[VC].pop(k)
-
-        if VC in slim_diff and not slim_diff[VC]:
-            slim_diff.pop(VC)
-
-        diff = slim_diff
+        for kind, changes in list(diff.items()):
+            for change in list(changes):
+                if _is_known_rdf_change(kind, change):
+                    changes.remove(change)
+            if not changes:
+                del diff[kind]
 
     assert not diff, msg + diff.pretty()
+
+
+def _is_known_rdf_change(kind: str, change: DiffLevel) -> bool:
+    path: list[str | int] | None = change.path(output_format="list")
+    if not path:
+        return False
+
+    before, after = change.t1, change.t2
+    if kind == "type_changes":
+        return ({type(before), type(after)} == {int, float} and before == after) or (
+            path[-2:-1] == ["data_range"]
+            and before in ("-inf", "inf")
+            and isinstance(after, float)
+            and before == str(after)
+        )
+
+    if kind == "values_changed" and isinstance(before, str) and isinstance(after, str):
+        if path[-1] == "sha256":
+            return before.lower() == after
+        if len(path) == 3 and path[0] == "cite" and path[-1] == "doi":
+            return any(after == before.removeprefix(prefix) for prefix in DOI_PREFIXES)
+        if (
+            len(path) == 5
+            and path[0] in ("inputs", "outputs")
+            and path[2] == "axes"
+            and path[-1] == "id"
+        ):
+            aliases = {
+                "b": "batch",
+                "c": "channel",
+                "s": "channel",
+                "t": "time",
+                "i": "index",
+            }
+            return aliases.get(before) == after
+
+    if (
+        kind == "iterable_item_added"
+        and len(path) == 4
+        and is_kwargs(after)
+        and after.get("id") == "ensure_dtype"
+        and change.up is not None
+    ):
+        # Tensor validation inserts ensure_dtype at pipeline boundaries.
+        last_index = len(change.up.t2) - 1
+        stage = (path[0], path[2])
+        if stage == ("inputs", "preprocessing"):
+            return path[-1] in (0, last_index)
+        return stage == ("outputs", "postprocessing") and path[-1] == last_index
+
+    return False
 
 
 class ParameterSet(Protocol):

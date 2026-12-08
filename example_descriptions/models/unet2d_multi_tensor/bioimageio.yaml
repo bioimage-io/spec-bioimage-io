@@ -22,7 +22,7 @@ links:
   - ilastik/ilastik
 tags:
   - segmentation
-format_version: 0.5.15
+format_version: 0.5.16
 type: model
 inputs:
   - id: input0

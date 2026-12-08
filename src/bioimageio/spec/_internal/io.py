@@ -310,6 +310,10 @@ class FileDescr(Node):
 
     sha256: Sha256 | None = None
     """SHA256 hash value of the **source** file."""
+    # TODO: also accept other hash values (e.g. `hashes: {md5: ..., sha256: ...}`) and
+    #   validate whichever one the host provides: Zenodo only lists md5 checksums, so
+    #   describing a Zenodo file currently requires downloading it to compute its sha256
+    #   (Hugging Face LFS object IDs happen to be sha256). Prefer sha256 where available.
 
     @model_validator(mode="after")
     def _validate_sha256(self) -> Self:

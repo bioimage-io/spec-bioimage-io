@@ -49,16 +49,16 @@ class Settings(
     """Wether or not the execution happens in a continuous integration (CI) environment."""
 
     collection_http_pattern: str | Sequence[str] = (
+        "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/bioimageio.yaml?version={version}",
+        "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/rdf.yaml?version={version}",
         "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/bioimageio.yaml",
         "https://hypha.aicell.io/bioimage-io/artifacts/{bioimageio_id}/files/rdf.yaml",
     )
-    """A pattern or ordered sequence of patterns to map bioimageio IDs to bioimageio.yaml URLs.
+    """A pattern or ordered sequence of patterns to map collection IDs to bioimageio.yaml URLs.
     Notes:
     - '{bioimageio_id}' is replaced with user query,
       e.g. "affable-shark" when calling `load_description("affable-shark")`.
     - Multiple patterns are tried in order until one succeeds.
-    - This method takes precedence over resolving via `id_map`.
-    - If all endpoints fail, we fall back to `id_map`.
     """
 
     github_username: str | None = None
@@ -76,11 +76,27 @@ class Settings(
     """A pattern to map huggingface repo IDs to bioimageio.yaml URLs.
     Notes:
     - Used for loading source strings of the form "huggingface/{user_or_org}/{resource_id}[/{version}]"
-    - example use: `load_description("huggingface/fynnbe/ambitious-sloth/1.3")`
-    - A given version {version} is mapped to a branch name "v{version}", e.g. "v1.3".
+    - example use: `load_description("huggingface/thefynnbe/ambitious-sloth/1.3")`
+    - `{branch}` is filled with the given {version} as-is (a git tag or branch name, e.g. "1.3"),
+      matching the version tags created by `bioimageio.spec._hf.push_to_hub`.
     - If no version is provided the "main" branch is used.
-    - This method takes precedence over resolving via `id_map`.
-    - If this endpoints fails, we fall back to `id_map`.
+    - Sources starting with "huggingface/bioimage-io/curated/models/" are resolved
+      with `huggingface_curated_http_pattern` instead.
+    """
+
+    huggingface_curated_http_pattern: str = (
+        "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/"
+        "{repo_id}/{version}/bioimageio.yaml"
+    )
+    """A pattern to map curated descriptions of Hugging Face models to bioimageio.yaml URLs.
+    Notes:
+    - Used for loading source strings of the form
+      "huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]",
+      the IDs used in the index of the Hugging Face dataset `bioimage-io/curated`.
+    - example use:
+      `load_description("huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3")`
+    - `{repo_id}` is filled with "{user_or_org}/{repo_name}" and `{version}` with the given
+      version as-is (e.g. "1.3"). If no version is provided "main" is used.
     """
 
     hypha_upload: str = (
@@ -98,16 +114,6 @@ class Settings(
         2. Generate a new token at https://bioimage.io/#/api?tab=hypha-rpc
     """
 
-    id_map: str = (
-        "https://uk1s3.embassy.ebi.ac.uk/public-datasets/bioimage.io/id_map.json"
-    )
-    """URL to bioimageio id_map.json to resolve resource IDs."""
-
-    id_map_draft: str = (
-        "https://uk1s3.embassy.ebi.ac.uk/public-datasets/bioimage.io/id_map_draft.json"
-    )
-    """URL to bioimageio id_map_draft.json to resolve draft IDs ending with '/draft'."""
-
     log_warnings: bool = True
     """Log validation warnings to console."""
 
@@ -116,15 +122,6 @@ class Settings(
     e.g. downloading a remote files.
 
     Existence of any local absolute file paths is still being checked."""
-
-    resolve_draft: bool = True
-    """Flag to resolve draft resource versions following the pattern
-    <resource id>/draft.
-
-    Note that anyone may stage a new draft and that such a draft version
-    may not have been reviewed yet.
-    Set this flag to False to avoid this potential security risk
-    and disallow loading draft versions."""
 
     user_agent: str | None = None
     """user agent for http requests"""

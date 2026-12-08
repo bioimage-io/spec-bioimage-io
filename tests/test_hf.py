@@ -4,6 +4,7 @@ import pytest
 
 from bioimageio.spec import load_model_description
 from bioimageio.spec.model.v0_5 import (
+    Author,
     DatasetId,
     Evaluation,
     HttpUrl,
@@ -114,3 +115,110 @@ def test_hf(unet2d_path: Path, fill_meta: bool, tmp_path: Path):
         model.id = None
         with pytest.raises(ValueError):
             push_to_hub(model, "thefynnbe", prep_only_no_upload=True)
+
+
+def test_push_to_hub_local_files_only(
+    unet2d_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from bioimageio.spec._hf import push_to_hub
+    from bioimageio.spec._internal import io
+    from bioimageio.spec._internal.validation_context import ValidationContext
+    from bioimageio.spec.model.v0_5 import FileDescr
+
+    def fail_download(source: HttpUrl, **kwargs: object):
+        pytest.fail(f"Unexpected download of {source}")
+
+    monkeypatch.setattr(io, "_open_url", fail_download)
+    model = load_model_description(
+        unet2d_path, format_version="latest", perform_io_checks=False
+    )
+    model.id = ModelId("unet2d_nuclei_broad")
+    model.packaged_by = [
+        Author(name="Package Contributor", affiliation="Packaging Lab")
+    ]
+    with ValidationContext(perform_io_checks=False):
+        remote_root = HttpUrl("https://example.com/model")
+        assert model.weights.onnx is not None
+        model.weights.onnx.source = HttpUrl(f"{remote_root}/weights.onnx")
+        model.inputs[0].sample_tensor = FileDescr(
+            source=HttpUrl(f"{remote_root}/sample.png")
+        )
+        with ValidationContext(root=remote_root, perform_io_checks=False):
+            model.documentation = FileDescr(source=io.RelativeFilePath(Path("docs.md")))
+            model.covers[0] = FileDescr(source=io.RelativeFilePath(Path("cover.png")))
+
+    push_to_hub(
+        model,
+        "thefynnbe",
+        prep_only_no_upload=True,
+        prep_dir=tmp_path,
+        local_files_only=True,
+    )
+
+    package_dir = tmp_path / "package"
+    packaged = load_model_description(
+        package_dir, format_version="latest", perform_io_checks=False
+    )
+    assert packaged.weights.onnx is not None
+    assert str(packaged.weights.onnx.source) == f"{remote_root}/weights.onnx"
+    assert not (package_dir / "weights.onnx").exists()
+    assert (package_dir / "test_input.npy").is_file()
+    assert (tmp_path / "images" / "input_raw_sample.png").is_file()
+    assert not (tmp_path / "images" / "cover.png").exists()
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert f"]({remote_root}/docs.md)" in readme
+    assert f"]({remote_root}/cover.png)" in readme
+    shared_by = readme.split("- **Shared by:**", 1)[1].split("\n- ", 1)[0]
+    assert f"\n    - {model.authors[0].name}" in shared_by
+    assert shared_by.endswith(
+        "\n    - Package Contributor (packaged this model for bioimageio compatibility), Packaging Lab"
+    )
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        (
+            "huggingface/thefynnbe/ambitious-sloth",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/main/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/main/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/1.3",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/1.3/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/thefynnbe/ambitious-sloth/draft",
+            "https://huggingface.co/thefynnbe/ambitious-sloth/resolve/draft/package/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/main/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/main/bioimageio.yaml",
+        ),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3",
+            "https://huggingface.co/datasets/bioimage-io/curated/resolve/main/models/thefynnbe/ambitious-sloth/1.3/bioimageio.yaml",
+        ),
+        ("huggingface/bioimage-io/curated/models/thefynnbe", None),
+        (
+            "huggingface/bioimage-io/curated/models/thefynnbe/ambitious-sloth/1.3/x",
+            None,
+        ),
+        ("huggingface/thefynnbe", None),
+        ("huggingface/thefynnbe//1.3", None),
+        ("huggingface/thefynnbe/ambitious-sloth/1.3/x", None),
+        ("https://huggingface.co/thefynnbe/ambitious-sloth", None),
+    ],
+)
+def test_resolve_huggingface_source(source: str, expected: str | None):
+    from bioimageio.spec._internal.io_utils import resolve_huggingface_source
+
+    resolved = resolve_huggingface_source(source)
+    assert (None if resolved is None else str(resolved)) == expected

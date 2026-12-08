@@ -129,6 +129,7 @@ from ..generic.v0_3 import LicenseId as LicenseId
 from ..generic.v0_3 import LinkedResource as LinkedResource
 from ..generic.v0_3 import Maintainer as Maintainer
 from ..generic.v0_3 import OrcidId as OrcidId
+from ..generic.v0_3 import OriginalResource as OriginalResource
 from ..generic.v0_3 import RelativeFilePath as RelativeFilePath
 from ..generic.v0_3 import ResourceId as ResourceId
 from .v0_4 import Author as _Author_v0_4
@@ -625,6 +626,11 @@ class IndexInputAxis(IndexAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
@@ -664,6 +670,11 @@ class TimeInputAxis(TimeAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
@@ -693,6 +704,11 @@ class SpaceInputAxis(SpaceAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
@@ -809,7 +825,7 @@ NominalOrOrdinalDType = Literal[
 
 
 class NominalOrOrdinalDataDescr(Node):
-    values: TVs
+    values: TVs  # TODO: add `unique_ids` as values: TVs | Literal["unique_ids"]
     """A fixed set of nominal or an ascending sequence of ordinal values.
     In this case `data.type` is required to be an unsigend integer type, e.g. 'uint8'.
     String `values` are interpreted as labels for tensor values 0, ..., N.
@@ -1442,6 +1458,7 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
 
         postprocessing:
           - id: custom
+            blockwise: false           # run on the whole sample
             callable: my_postprocess   # class or function name in source
             source: my_postprocess.py  # packaged alongside weights
             sha256: <hash>             # sha256 of the source file
@@ -1459,6 +1476,12 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
     else:
         id: Literal["custom"]
 
+    blockwise: bool = True
+    """Whether the operation can run on individual blocks.
+
+    Set to `false` to process the whole sample after output blocks are assembled.
+    """
+
     callable: Annotated[
         str,
         Field(examples=["my_postprocess_factory", "MyPostprocessClass"]),
@@ -1466,8 +1489,8 @@ class CustomProcessingDescr(NodeWithExplicitlySetFields, FileDescr):
     """Name of the callable class or factory function defined in ``source``.
 
     At runtime: ``op = callable(**kwargs)``, then ``result = op(*output_tensors)``
-    per image.  Both a class with ``__call__`` and a factory function returning
-    a callable satisfy this protocol."""
+    for the current block or whole sample. Both a class with ``__call__`` and a
+    factory function returning a callable satisfy this protocol."""
 
     source: Annotated[FileSource, AfterValidator(wo_special_file_name)]
     """Python source file (included when packaging the model)."""
@@ -2379,6 +2402,17 @@ _input_tensor_conv = _InputTensorConv(_InputTensorDescr_v0_4, InputTensorDescr)
 
 
 class OutputTensorDescr(TensorDescrBase[OutputAxis]):
+    # TODO: make it explicit (or inferable) that an output holds labels, so that tools can
+    #   use label-aware comparisons in reproducibility tests (e.g. identical up to
+    #   relabeling instead of element-wise tolerances),
+    #   nearest-neighbor rescaling (kind of solved already deciding based on int/float dtype),
+    #   and label-aware stitching of blocks. Options:
+    #   - infer semantic labels from `NominalOrOrdinalDataDescr` (`values` lists the classes)
+    #   - infer instance labels from label-producing postprocessing (e.g.
+    #     `stardist_postprocessing`) as the last step before `ensure_dtype`
+    #   - for other cases (e.g. `custom` postprocessing) an explicit marker on the data
+    #     description, e.g. `data: {type: uint32, labels: instance}`, since instance ids
+    #     cannot be listed as `values`
     id: TensorId = TensorId("output")
     """Output tensor id.
     No duplicates are allowed across all inputs and outputs."""
@@ -3617,11 +3651,11 @@ class ModelDescr(GenericModelDescrBase):
     These fields are typically stored in a YAML file which we call a model resource description file (model RDF).
     """
 
-    implemented_format_version: ClassVar[Literal["0.5.15"]] = "0.5.15"
+    implemented_format_version: ClassVar[Literal["0.5.16"]] = "0.5.16"
     if TYPE_CHECKING:
-        format_version: Literal["0.5.15"] = "0.5.15"
+        format_version: Literal["0.5.16"] = "0.5.16"
     else:
-        format_version: Literal["0.5.15"]
+        format_version: Literal["0.5.16"]
         """Version of the bioimage.io model description specification used.
         When creating a new model always use the latest micro/patch version described here.
         The `format_version` is important for any consumer software to understand how to parse the fields.
@@ -4045,12 +4079,15 @@ class ModelDescr(GenericModelDescrBase):
     """The persons that have packaged and uploaded this model.
     Only required if those persons differ from the `authors`."""
 
-    parent: LinkedModel | None = None
-    """The model from which this model is derived, e.g. by fine-tuning the weights."""
+    parent: LinkedModel | OriginalResource | None = None
+    """The model from which this model is derived, e.g. by fine-tuning the weights.
+    Either a bioimage.io model (`id` and optional `version`)
+    or the originally shared non-bioimage.io resource (`url`),
+    e.g. a model in its native format from which this model description was created."""
 
     @model_validator(mode="after")
     def _validate_parent_is_not_self(self) -> Self:
-        if self.parent is not None and self.parent.id == self.id:
+        if isinstance(self.parent, LinkedModel) and self.parent.id == self.id:
             raise ValueError("A model description may not reference itself as parent.")
 
         return self
@@ -4638,7 +4675,7 @@ class _ModelConv(Converter[_ModelDescr_v0_4, ModelDescr]):
             covers=[{"source": c} for c in src.covers],  # pyright: ignore[reportArgumentType]
             description=src.description,
             documentation={"source": src.documentation} if src.documentation else None,  # pyright: ignore[reportArgumentType]
-            format_version="0.5.15",
+            format_version=ModelDescr.implemented_format_version,
             git_repo=src.git_repo,  # pyright: ignore[reportArgumentType]
             icon={"source": src.icon} if src.icon else None,  # pyright: ignore[reportArgumentType]
             id=None if src.id is None else ModelId(src.id),

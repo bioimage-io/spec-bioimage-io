@@ -126,7 +126,7 @@ class _Person(Node):
 
 class Author(_Person):
     name: Annotated[str, AfterValidator(_remove_slashes)]
-    github_user: str | None = None  # TODO: validate github_user
+    github_user: str | None = None
 
 
 class Maintainer(_Person):
