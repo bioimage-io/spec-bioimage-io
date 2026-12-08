@@ -218,6 +218,29 @@ _DATASET_YAML = b"type: dataset\nformat_version: 0.3.0\n"
 _MISMATCHED_SHA256 = Sha256("0" * 64)
 
 
+@pytest.mark.parametrize("typed_url", [False, True])
+def test_open_bioimageio_yaml_preserves_url_fetch_error(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    respx_mock: MockRouter,
+    typed_url: bool,
+):
+    from bioimageio.spec._internal import io_utils
+    from bioimageio.spec.common import HttpUrl
+
+    monkeypatch.setattr(io_utils.settings, "cache_path", tmp_path)
+    url = "https://example.com/model/rdf.yaml?version=v0"
+    route = respx_mock.get(url).mock(httpx.Response(404))
+
+    with ValidationContext(perform_io_checks=False):
+        source = HttpUrl(url) if typed_url else url
+        with pytest.raises(httpx.HTTPStatusError) as error:
+            _ = io_utils.open_bioimageio_yaml(source, progressbar=False)
+
+    assert error.value.response.status_code == 404
+    assert respx_mock.calls == [route.calls.last]
+
+
 def test_open_bioimageio_yaml_raises_checksum_error_for_local_str_source(
     tmp_path: Path,
 ):

@@ -198,6 +198,7 @@ def open_bioimageio_yaml(
             source, original_root=source.root, original_source_name=str(source)
         )
 
+    src = None
     try:
         if isinstance(source, (FileDescr, ZipPath)):
             src = source
@@ -213,7 +214,11 @@ def open_bioimageio_yaml(
 
     except Exception as e:
         # check if `source` is a collection id
-        if not isinstance(source, str) or is_checksum_error(e):
+        if (
+            not isinstance(source, str)
+            or isinstance(src, RootHttpUrl)
+            or is_checksum_error(e)
+        ):
             raise
 
         collection_patterns = settings.collection_http_pattern
