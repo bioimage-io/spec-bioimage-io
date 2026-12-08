@@ -16,6 +16,7 @@ from ._description import (
 )
 from ._internal.common_nodes import ResourceDescrBase
 from ._internal.io import BioimageioYamlContent
+from ._internal.io_basics import Sha256
 from ._internal.types import PermissiveFileSource
 from ._internal.validation_context import get_validation_context
 from ._io import load_description, save_bioimageio_yaml_only
@@ -33,6 +34,7 @@ def update_format(
     output: Path | TextIO | None = None,
     exclude_defaults: bool = True,
     perform_io_checks: bool | None = None,
+    sha256: Sha256 | None = None,
 ) -> LatestResourceDescr | InvalidDescr:
     """Update a resource description.
 
@@ -61,6 +63,7 @@ def update_format(
             source,
             perform_io_checks=perform_io_checks,
             format_version=LATEST,
+            sha256=sha256,
         )
 
     if output is None:
@@ -92,6 +95,8 @@ def update_format(
 def update_hashes(
     source: PermissiveFileSource | ZipFile | ResourceDescr | BioimageioYamlContent,
     /,
+    *,
+    sha256: Sha256 | None = None,
 ) -> ResourceDescr | InvalidDescr:
     """Update hash values of the files referenced in **source**."""
     if isinstance(source, ResourceDescrBase):
@@ -107,4 +112,4 @@ def update_hashes(
         if isinstance(source, collections.abc.Mapping):
             return build_description(source)
         else:
-            return load_description(source, perform_io_checks=True)
+            return load_description(source, perform_io_checks=True, sha256=sha256)
