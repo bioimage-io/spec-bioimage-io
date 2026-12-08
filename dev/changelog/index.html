@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -736,6 +736,53 @@ In this file we log both:</p>
 </ul>
 <h2 id="changes-to-the-bioimageiospec-python-package">Changes to the bioimageio.spec Python package<a class="headerlink" href="#changes-to-the-bioimageiospec-python-package" title="Anchor link to this section for reference">¤</a></h2>
 <p>This changelog includes implementation details and might reference <a href="#changes-to-the-resource-description-format">changes to the Resource Description Format</a>, e.g. in entry <a href="#bioimageiospec-052">bioimageio.spec 0.5.2</a>.</p>
+<h3 id="bioimageiospec-05170">bioimageio.spec 0.5.17.0<a class="headerlink" href="#bioimageiospec-05170" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li><a href="#model-0517">model spec 0.5.17</a></li>
+<li>verify the <code>sha256</code> of downloaded bioimageio.yaml files (also when the cache is disabled (<code>disable_cache=True</code>))</li>
+</ul>
+<h3 id="bioimageiospec-05160">bioimageio.spec 0.5.16.0<a class="headerlink" href="#bioimageiospec-05160" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>fix resolving <code>huggingface/{user_or_org}/{repo_name}/{version}</code> sources: use the version as-is as git revision (previously mapped to "v{version}"), matching the version tags created by <code>push_to_hub</code></li>
+<li>resolve <code>huggingface/bioimage-io/curated/models/{user_or_org}/{repo_name}[/{version}]</code> sources to the curated description in the Hugging Face dataset <code>bioimage-io/curated</code> (new setting <code>huggingface_curated_http_pattern</code>)</li>
+<li>resolve collection IDs through <code>collection_http_pattern</code> and remove the <code>id_map</code> and <code>resolve_draft</code> settings</li>
+<li>add 'local_files_only' to <code>puth_to_hub</code> to allow upload of 'light' packages (use with caution as this presumes all remote file references to be stable!)</li>
+<li>list <code>packaged_by</code> contributors after authors under <strong>Shared by</strong> in Hugging Face model cards and label them as packagers</li>
+<li>add <code>OriginalResource</code> (generic 0.3) to reference an originally shared non-bioimage.io resource</li>
+<li><a href="#model-0516">model spec 0.5.16</a></li>
+</ul>
+<h3 id="bioimageiospec-05150">bioimageio.spec 0.5.15.0<a class="headerlink" href="#bioimageiospec-05150" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>fix floating point rounding issue in model.v0_5.SizeReference</li>
+<li>default to packaging resources with a <code>bioimageio.yaml</code> file (instead of <code>rdf.yaml</code>)</li>
+<li>Require each concatenable input axis to be referenced by an output axis; input batch axes require an output batch axis.</li>
+<li>Treat legacy <code>concatenable: true</code> as <code>"applicable"</code>, without requiring reproducible blockwise output.</li>
+<li>released <a href="#model-0515">model spec 0.5.15</a></li>
+</ul>
+<h3 id="bioimageiospec-05143">bioimageio.spec 0.5.14.3<a class="headerlink" href="#bioimageiospec-05143" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>enforce that <code>SizeReference.axis_id</code> matches axis id of the axis whith that size reference. (out.x -&gt; in.x is allowed, while out.y -&gt; in.x is illegal)</li>
+<li>accept ParameterizedSize_N in <code>model.v0_5.ModelDescr.get_tensor_sizes</code> and <code>.get_axis_sizes</code></li>
+</ul>
+<h3 id="bioimageiospec-05142">bioimageio.spec 0.5.14.2<a class="headerlink" href="#bioimageiospec-05142" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>differentiate reproducibility tolerance for discrete and continuous outputs.</li>
+<li>fix #769 (remove effective 2GB resource package limit)</li>
+</ul>
+<h3 id="bioimageiospec-05141">bioimageio.spec 0.5.14.1<a class="headerlink" href="#bioimageiospec-05141" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>add suffixes property to URLs</li>
+<li>add progressbar argument to open_bioimageio_yaml, load_description, etc.</li>
+</ul>
+<h3 id="bioimageiospec-05140">bioimageio.spec 0.5.14.0<a class="headerlink" href="#bioimageiospec-05140" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>add <code>ZarrSource</code> for zarr 'file' handling</li>
+<li>released <a href="#model-0514">model spec 0.5.14</a></li>
+</ul>
+<h3 id="bioimageiospec-05130">bioimageio.spec 0.5.13.0<a class="headerlink" href="#bioimageiospec-05130" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>released <a href="#model-0513">model spec 0.5.13</a></li>
+</ul>
 <h3 id="bioimageiospec-05120">bioimageio.spec 0.5.12.0<a class="headerlink" href="#bioimageiospec-05120" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>ignore duplicate details when adding details to a ValidationSummary</li>
@@ -1144,6 +1191,32 @@ To keep this relation, but avoid overbearing post releases a library version num
 Here is a list of changes for each <code>type</code> and <code>format_version</code>.
 Note that 'generic' changes apply to <code>type</code> application, dataset and notebook of the same <code>format_versions</code>.
 If the changes also apply to <code>type</code> model, the coresponding model format version is noted, e.g. <a href="#generic-031-and-model-053">generic 0.3.1 and model 0.5.3</a>.</p>
+<h3 id="model-0517">model 0.5.17<a class="headerlink" href="#model-0517" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li><code>zero_mean_unit_variance</code> can divide by a robust scale estimate: <code>kwargs.measure_of_spread: mad</code> uses <code>1.4826 * MAD</code> (median absolute deviation) instead of the standard deviation (<code>measure_of_spread: std</code>, the default).</li>
+</ul>
+<h3 id="model-0516">model 0.5.16<a class="headerlink" href="#model-0516" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>Custom postprocessing can declare <code>blockwise: false</code> to run on the whole sample. The default is <code>true</code>.</li>
+<li><code>parent</code> may alternatively reference the originally shared non-bioimage.io resource by <code>url</code> (<code>OriginalResource</code>).</li>
+</ul>
+<h3 id="model-0515">model 0.5.15<a class="headerlink" href="#model-0515" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>Non-breaking changes:</li>
+<li><code>concatenable</code> default for IndexInputAxis, SpaceInputAxis and TimeInputAxis changed to <code>"reproducible"</code></li>
+<li>Legacy <code>concatenable: true</code> denotes <code>"applicable"</code>, meaning blocking along that axis is meaningful, but may lead to numerically different results (it is not <code>"reproducible"</code> with reference to non-blockwise proceccing).</li>
+</ul>
+<h3 id="model-0514">model 0.5.14<a class="headerlink" href="#model-0514" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>Breaking changes:</li>
+<li>removed field <code>ChannelAxis.channel_colors</code></li>
+</ul>
+<h3 id="model-0513">model 0.5.13<a class="headerlink" href="#model-0513" title="Anchor link to this section for reference">¤</a></h3>
+<ul>
+<li>Non-breaking changes:</li>
+<li>added optional field <code>ChannelAxis.channel_colors</code></li>
+<li>increase max allowed <code>MismatchedElementsPerMillion</code></li>
+</ul>
 <h3 id="model-0512">model 0.5.12<a class="headerlink" href="#model-0512" title="Anchor link to this section for reference">¤</a></h3>
 <ul>
 <li>Non-breaking changes:</li>
@@ -1536,10 +1609,10 @@ If the changes also apply to <code>type</code> model, the coresponding model for
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "content.code.select", "content.footnote.tooltips", "content.tabs.link", "content.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.indexes", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.preview", "navigation.instant.progress", "navigation.path", "navigation.prune", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "content.code.select", "content.footnote.tooltips", "content.tabs.link", "content.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.indexes", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.preview", "navigation.instant.progress", "navigation.path", "navigation.prune", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../assets/_markdown_exec_pyodide.js"></script>
       
