@@ -34,7 +34,7 @@ from zipfile import ZipFile
 import httpx
 import pydantic
 from exceptiongroup import ExceptionGroup
-from genericache import NoopCache
+from genericache import DigestMismatch, NoopCache
 from genericache.digest import ContentDigest, UrlDigest
 from pydantic import (
     DirectoryPath,
@@ -764,6 +764,15 @@ def extract(
             return folder
 
 
+class Sha256Mismatch(ValueError):
+    """The SHA-256 of a local file does not match the expected value."""
+
+
+def is_checksum_error(e: BaseException) -> bool:
+    """Whether `e` reports a mismatch between expected and actual file content."""
+    return isinstance(e, (Sha256Mismatch, DigestMismatch))
+
+
 def get_reader(
     source: PermissiveFileSource | FileDescr | ZipPath,
     /,
@@ -821,7 +830,7 @@ def get_reader(
         sha = get_sha256(f)
         _ = f.seek(0)
         if sha != expected_sha:
-            raise ValueError(
+            raise Sha256Mismatch(
                 f"SHA256 mismatch for {source}. Expected {expected_sha}, got {sha}."
             )
 
@@ -862,6 +871,17 @@ def _open_url(
         fetcher=partial(_fetch_url, progressbar=progressbar),
         force_refetch=force_refetch,
     )
+    if (
+        isinstance(force_refetch, ContentDigest)
+        and reader.content_digest != force_refetch
+    ):
+        # not every cache (e.g. `NoopCache`) verifies the content digest
+        raise DigestMismatch(
+            url=source,
+            expected_content_digest=force_refetch,
+            actual_content_digest=reader.content_digest,
+        )
+
     return BytesReader(
         reader,
         suffix=source_path.suffix,

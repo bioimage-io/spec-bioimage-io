@@ -13,6 +13,7 @@ This changelog includes implementation details and might reference [changes to t
 ### bioimageio.spec 0.5.17.0
 
 - [model spec 0.5.17](#model-0517)
+- verify the `sha256` of downloaded bioimageio.yaml files (also when the cache is disabled (`disable_cache=True`))
 
 ### bioimageio.spec 0.5.16.0
 
