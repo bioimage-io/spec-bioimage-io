@@ -1609,11 +1609,19 @@ class ZeroMeanUnitVarianceKwargs(KwargsNode):
     Default: Scale all axes jointly."""
 
     eps: Annotated[float, Interval(gt=0, le=0.1)] = 1e-6
-    """epsilon for numeric stability: `out = (tensor - mean) / (std + eps)`."""
+    """epsilon for numeric stability: `out = (tensor - mean) / (scale + eps)`."""
+
+    measure_of_spread: Literal["std", "mad"] = "std"
+    """The measure of spread to divide by:
+    - `"std"`: the standard deviation.
+    - `"mad"`: `1.4826 * MAD` with the median absolute deviation
+      `MAD = median(|tensor - median(tensor)|)`. The factor makes it equal to the
+      standard deviation for normally distributed data. The MAD is robust to outliers.
+    """
 
 
 class ZeroMeanUnitVarianceDescr(NodeWithExplicitlySetFields):
-    """Subtract mean and divide by variance.
+    """Subtract mean and divide by the standard deviation (or a robust estimate of it).
 
     Examples:
         Subtract tensor mean and variance
@@ -1624,6 +1632,20 @@ class ZeroMeanUnitVarianceDescr(NodeWithExplicitlySetFields):
         ```
         - in Python
         >>> preprocessing = [ZeroMeanUnitVarianceDescr()]
+
+        Subtract the mean and divide by the scaled median absolute deviation
+        - in YAML
+        ```yaml
+        preprocessing:
+          - id: zero_mean_unit_variance
+            kwargs:
+              axes: [z, y, x]
+              measure_of_spread: mad
+        ```
+        - in Python
+        >>> preprocessing = [ZeroMeanUnitVarianceDescr(
+        ...   kwargs=ZeroMeanUnitVarianceKwargs(axes=(AxisId("z"), AxisId("y"), AxisId("x")), measure_of_spread="mad")
+        ... )]
     """
 
     implemented_id: ClassVar[Literal["zero_mean_unit_variance"]] = (
@@ -1854,7 +1876,8 @@ class TensorDescrBase(Node, Generic[IO_AxisT]):
 
     test_tensor: FAIR[FileDescr_package | None] = None
     """An example tensor to use for testing.
-    Using the model with the test input tensors is expected to yield the test output tensors.
+    Using the model with the test input tensors is expected to yield the test output tensors
+    (without input padding for a halo, see `InputTensorDescr.pad`).
     Each test tensor has be a an ndarray in the
     [numpy.lib file format](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html#module-numpy.lib.format).
     The file extension must be '.npy'.
@@ -2062,12 +2085,15 @@ class InputTensorDescr(TensorDescrBase[InputAxis]):
     """indicates that this tensor may be `None`"""
 
     pad: Padding | None = None
-    """Explicitly specify how to pad this input tensor.
+    """How to pad this input tensor (padding mode); if not set, bioimageio.core pads symmetrically.
 
-    Use `axes[i].pad` to specify padding width.
+    The padding width is not set here. In prediction, tools pad an input by the halo that
+    is cropped from the outputs (see the output axes' `halo`), for blockwise and
+    whole-sample prediction alike, to reduce border artifacts. They may also pad an input
+    to reach a valid axis size.
 
     Note:
-      Non-blockwise sample prediction only applies padding for axes with a `pad` specification.
+      The test input tensors reproduce the test output tensors without any padding.
     """
 
     preprocessing: list[PreprocessingDescr] = Field(
@@ -3651,11 +3677,11 @@ class ModelDescr(GenericModelDescrBase):
     These fields are typically stored in a YAML file which we call a model resource description file (model RDF).
     """
 
-    implemented_format_version: ClassVar[Literal["0.5.16"]] = "0.5.16"
+    implemented_format_version: ClassVar[Literal["0.5.17"]] = "0.5.17"
     if TYPE_CHECKING:
-        format_version: Literal["0.5.16"] = "0.5.16"
+        format_version: Literal["0.5.17"] = "0.5.17"
     else:
-        format_version: Literal["0.5.16"]
+        format_version: Literal["0.5.17"]
         """Version of the bioimage.io model description specification used.
         When creating a new model always use the latest micro/patch version described here.
         The `format_version` is important for any consumer software to understand how to parse the fields.

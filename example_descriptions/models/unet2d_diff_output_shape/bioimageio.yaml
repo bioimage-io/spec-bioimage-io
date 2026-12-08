@@ -15,7 +15,7 @@ covers:
 description: Different output shape
 documentation:
   source: documentation.md
-format_version: 0.5.16
+format_version: 0.5.17
 git_repo: https://github.com/constantinpape/torch-em.git
 inputs:
   - axes:

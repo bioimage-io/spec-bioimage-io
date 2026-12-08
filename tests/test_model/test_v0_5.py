@@ -830,6 +830,41 @@ def test_custom_postprocessing_blockwise(
     assert output["postprocessing"][0].get("blockwise") is blockwise
 
 
+@pytest.mark.parametrize("measure_of_spread", [None, "std", "mad"])
+def test_zero_mean_unit_variance_scale(
+    model_data: dict[str, Any], measure_of_spread: str | None
+):
+    from bioimageio.spec.model.v0_5 import ZeroMeanUnitVarianceDescr
+
+    kwargs: dict[str, Any] = {"axes": ["x", "y"]}
+    if measure_of_spread is None:
+        model_data["format_version"] = "0.5.16"
+    else:
+        kwargs["measure_of_spread"] = measure_of_spread
+    model_data["inputs"][0]["preprocessing"] = [
+        {"id": "zero_mean_unit_variance", "kwargs": kwargs}
+    ]
+
+    with ValidationContext(perform_io_checks=False):
+        result = ModelDescr.model_validate(model_data)
+
+    assert result.format_version == ModelDescr.implemented_format_version
+    [op] = [
+        p
+        for p in result.inputs[0].preprocessing
+        if isinstance(p, ZeroMeanUnitVarianceDescr)
+    ]
+    assert op.kwargs.measure_of_spread == (measure_of_spread or "std")
+
+
+def test_zero_mean_unit_variance_invalid_scale(model_data: dict[str, Any]):
+    model_data["inputs"][0]["preprocessing"] = [
+        {"id": "zero_mean_unit_variance", "kwargs": {"measure_of_spread": "iqr"}}
+    ]
+    with ValidationContext(perform_io_checks=False), pytest.raises(ValidationError):
+        _ = ModelDescr.model_validate(model_data)
+
+
 def test_custom_op_class_style():
     """Both callable class and factory function work as custom ops."""
     import numpy as np

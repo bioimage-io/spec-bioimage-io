@@ -11081,7 +11081,7 @@
             }
           ],
           "default": null,
-          "description": "An example tensor to use for testing.\nUsing the model with the test input tensors is expected to yield the test output tensors.\nEach test tensor has be a an ndarray in the\n[numpy.lib file format](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html#module-numpy.lib.format).\nThe file extension must be '.npy'.\nIts shape must be valid and along any reproducibly concatenable input axis with parameterized size\nlarger than the minimal allowed axis size (so blockwise reproducibility checks can be performed)."
+          "description": "An example tensor to use for testing.\nUsing the model with the test input tensors is expected to yield the test output tensors\n(without input padding for a halo, see `InputTensorDescr.pad`).\nEach test tensor has be a an ndarray in the\n[numpy.lib file format](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html#module-numpy.lib.format).\nThe file extension must be '.npy'.\nIts shape must be valid and along any reproducibly concatenable input axis with parameterized size\nlarger than the minimal allowed axis size (so blockwise reproducibility checks can be performed)."
         },
         "sample_tensor": {
           "anyOf": [
@@ -11171,7 +11171,7 @@
             }
           ],
           "default": null,
-          "description": "Explicitly specify how to pad this input tensor.\n\nUse `axes[i].pad` to specify padding width.\n\nNote:\n  Non-blockwise sample prediction only applies padding for axes with a `pad` specification.",
+          "description": "How to pad this input tensor (padding mode); if not set, bioimageio.core pads symmetrically.\n\nThe padding width is not set here. In prediction, tools pad an input by the halo that\nis cropped from the outputs (see the output axes' `halo`), for blockwise and\nwhole-sample prediction alike, to reduce border artifacts. They may also pad an input\nto reach a valid axis size.\n\nNote:\n  The test input tensors reproduce the test output tensors without any padding.",
           "title": "Pad"
         },
         "preprocessing": {
@@ -12301,7 +12301,7 @@
           "title": "Version Comment"
         },
         "format_version": {
-          "const": "0.5.16",
+          "const": "0.5.17",
           "description": "Version of the bioimage.io model description specification used.\nWhen creating a new model always use the latest micro/patch version described here.\nThe `format_version` is important for any consumer software to understand how to parse the fields.",
           "title": "Format Version",
           "type": "string"
@@ -12420,7 +12420,7 @@
         "outputs",
         "weights"
       ],
-      "title": "model 0.5.16",
+      "title": "model 0.5.17",
       "type": "object"
     },
     "bioimageio__spec__model__v0_5__OnnxWeightsDescr": {
@@ -12638,7 +12638,7 @@
             }
           ],
           "default": null,
-          "description": "An example tensor to use for testing.\nUsing the model with the test input tensors is expected to yield the test output tensors.\nEach test tensor has be a an ndarray in the\n[numpy.lib file format](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html#module-numpy.lib.format).\nThe file extension must be '.npy'.\nIts shape must be valid and along any reproducibly concatenable input axis with parameterized size\nlarger than the minimal allowed axis size (so blockwise reproducibility checks can be performed)."
+          "description": "An example tensor to use for testing.\nUsing the model with the test input tensors is expected to yield the test output tensors\n(without input padding for a halo, see `InputTensorDescr.pad`).\nEach test tensor has be a an ndarray in the\n[numpy.lib file format](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html#module-numpy.lib.format).\nThe file extension must be '.npy'.\nIts shape must be valid and along any reproducibly concatenable input axis with parameterized size\nlarger than the minimal allowed axis size (so blockwise reproducibility checks can be performed)."
         },
         "sample_tensor": {
           "anyOf": [
@@ -13532,7 +13532,7 @@
     },
     "bioimageio__spec__model__v0_5__ZeroMeanUnitVarianceDescr": {
       "additionalProperties": false,
-      "description": "Subtract mean and divide by variance.\n\nExamples:\n    Subtract tensor mean and variance\n    - in YAML\n    ```yaml\n    preprocessing:\n      - id: zero_mean_unit_variance\n    ```\n    - in Python\n    >>> preprocessing = [ZeroMeanUnitVarianceDescr()]",
+      "description": "Subtract mean and divide by the standard deviation (or a robust estimate of it).\n\nExamples:\n    Subtract tensor mean and variance\n    - in YAML\n    ```yaml\n    preprocessing:\n      - id: zero_mean_unit_variance\n    ```\n    - in Python\n    >>> preprocessing = [ZeroMeanUnitVarianceDescr()]\n\n    Subtract the mean and divide by the scaled median absolute deviation\n    - in YAML\n    ```yaml\n    preprocessing:\n      - id: zero_mean_unit_variance\n        kwargs:\n          axes: [z, y, x]\n          measure_of_spread: mad\n    ```\n    - in Python\n    >>> preprocessing = [ZeroMeanUnitVarianceDescr(\n    ...   kwargs=ZeroMeanUnitVarianceKwargs(axes=(AxisId(\"z\"), AxisId(\"y\"), AxisId(\"x\")), measure_of_spread=\"mad\")\n    ... )]",
       "properties": {
         "id": {
           "const": "zero_mean_unit_variance",
@@ -13581,11 +13581,21 @@
         },
         "eps": {
           "default": 1e-06,
-          "description": "epsilon for numeric stability: `out = (tensor - mean) / (std + eps)`.",
+          "description": "epsilon for numeric stability: `out = (tensor - mean) / (scale + eps)`.",
           "exclusiveMinimum": 0,
           "maximum": 0.1,
           "title": "Eps",
           "type": "number"
+        },
+        "measure_of_spread": {
+          "default": "std",
+          "description": "The measure of spread to divide by:\n- `\"std\"`: the standard deviation.\n- `\"mad\"`: `1.4826 * MAD` with the median absolute deviation\n  `MAD = median(|tensor - median(tensor)|)`. The factor makes it equal to the\n  standard deviation for normally distributed data. The MAD is robust to outliers.",
+          "enum": [
+            "std",
+            "mad"
+          ],
+          "title": "Measure Of Spread",
+          "type": "string"
         }
       },
       "title": "model.v0_5.ZeroMeanUnitVarianceKwargs",
@@ -15784,7 +15794,7 @@
         "discriminator": {
           "mapping": {
             "0.4.10": "#/$defs/bioimageio__spec__model__v0_4__ModelDescr",
-            "0.5.16": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
+            "0.5.17": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
           },
           "propertyName": "format_version"
         },
@@ -15868,7 +15878,7 @@
       "discriminator": {
         "mapping": {
           "0.4.10": "#/$defs/bioimageio__spec__model__v0_4__ModelDescr",
-          "0.5.16": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
+          "0.5.17": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
         },
         "propertyName": "format_version"
       },
