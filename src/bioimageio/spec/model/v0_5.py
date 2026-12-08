@@ -810,7 +810,7 @@ NominalOrOrdinalDType = Literal[
 
 
 class NominalOrOrdinalDataDescr(Node):
-    values: TVs
+    values: TVs  # TODO: add `unique_ids` as values: TVs | Literal["unique_ids"]
     """A fixed set of nominal or an ascending sequence of ordinal values.
     In this case `data.type` is required to be an unsigend integer type, e.g. 'uint8'.
     String `values` are interpreted as labels for tensor values 0, ..., N.
@@ -2387,6 +2387,17 @@ _input_tensor_conv = _InputTensorConv(_InputTensorDescr_v0_4, InputTensorDescr)
 
 
 class OutputTensorDescr(TensorDescrBase[OutputAxis]):
+    # TODO: make it explicit (or inferable) that an output holds labels, so that tools can
+    #   use label-aware comparisons in reproducibility tests (e.g. identical up to
+    #   relabeling instead of element-wise tolerances),
+    #   nearest-neighbor rescaling (kind of solved already deciding based on int/float dtype),
+    #   and label-aware stitching of blocks. Options:
+    #   - infer semantic labels from `NominalOrOrdinalDataDescr` (`values` lists the classes)
+    #   - infer instance labels from label-producing postprocessing (e.g.
+    #     `stardist_postprocessing`) as the last step before `ensure_dtype`
+    #   - for other cases (e.g. `custom` postprocessing) an explicit marker on the data
+    #     description, e.g. `data: {type: uint32, labels: instance}`, since instance ids
+    #     cannot be listed as `values`
     id: TensorId = TensorId("output")
     """Output tensor id.
     No duplicates are allowed across all inputs and outputs."""
