@@ -1288,7 +1288,7 @@
             }
           ],
           "default": "reproducible",
-          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.",
+          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.\n\nSet `concatenable` to false if the model must not be applied blockwise along this\naxis. If no axis or only the batch input axis is concatenable, the model is applied to\nwhole samples only: blockwise processing is then limited to the batch axis, which is\nalways concatenable unless stated to be limited to size 1.",
           "title": "Concatenable"
         }
       },
@@ -2154,6 +2154,28 @@
         "opset_version"
       ],
       "title": "model.v0_5.OnnxWeightsDescr",
+      "type": "object"
+    },
+    "OriginalResource": {
+      "additionalProperties": false,
+      "description": "Reference to the originally shared non-bioimage.io resource.",
+      "properties": {
+        "url": {
+          "description": "A URL with the HTTP or HTTPS scheme.",
+          "examples": [
+            "https://example.com/original_model"
+          ],
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "HttpUrl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "generic.v0_3.OriginalResource",
       "type": "object"
     },
     "OutputTensorDescr": {
@@ -3108,7 +3130,7 @@
             }
           ],
           "default": "reproducible",
-          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.",
+          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.\n\nSet `concatenable` to false if the model must not be applied blockwise along this\naxis. If no axis or only the batch input axis is concatenable, the model is applied to\nwhole samples only: blockwise processing is then limited to the batch axis, which is\nalways concatenable unless stated to be limited to size 1.",
           "title": "Concatenable"
         }
       },
@@ -3907,7 +3929,7 @@
             }
           ],
           "default": "reproducible",
-          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.",
+          "description": "If a model has a `concatenable` input axis, it can be processed blockwise,\nsplitting a longer sample axis into blocks matching its input tensor description.\n\nOutput axes are concatenable if they have a `SizeReference` to a concatenable\ninput axis. Each concatenable input axis must be referenced by an output axis.\n\nSet `concatenable` to `applicable` if the model can be meaningfully applied blockwise,\nbut its outputs may change beyond the specified numerical tolerance for reproducibility,\nfor example due to the use of instance norm within the model.\n`True` is an alias for `applicable` and is provided for backwards compatibility.\n\nSet `concatenable` to false if the model must not be applied blockwise along this\naxis. If no axis or only the batch input axis is concatenable, the model is applied to\nwhole samples only: blockwise processing is then limited to the batch axis, which is\nalways concatenable unless stated to be limited to size 1.",
           "title": "Concatenable"
         }
       },
@@ -8315,11 +8337,15 @@
           "$ref": "#/$defs/LinkedModel"
         },
         {
+          "$ref": "#/$defs/OriginalResource"
+        },
+        {
           "type": "null"
         }
       ],
       "default": null,
-      "description": "The model from which this model is derived, e.g. by fine-tuning the weights."
+      "description": "The model from which this model is derived, e.g. by fine-tuning the weights.\nEither a bioimage.io model (`id` and optional `version`)\nor the originally shared non-bioimage.io resource (`url`),\ne.g. a model in its native format from which this model description was created.",
+      "title": "Parent"
     },
     "run_mode": {
       "anyOf": [
