@@ -626,6 +626,11 @@ class IndexInputAxis(IndexAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
@@ -665,6 +670,11 @@ class TimeInputAxis(TimeAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
@@ -694,6 +704,11 @@ class SpaceInputAxis(SpaceAxisBase, _WithInputAxisSize):
     but its outputs may change beyond the specified numerical tolerance for reproducibility,
     for example due to the use of instance norm within the model.
     `True` is an alias for `applicable` and is provided for backwards compatibility.
+
+    Set `concatenable` to false if the model must not be applied blockwise along this
+    axis. If no axis or only the batch input axis is concatenable, the model is applied to
+    whole samples only: blockwise processing is then limited to the batch axis, which is
+    always concatenable unless stated to be limited to size 1.
     """
 
 
