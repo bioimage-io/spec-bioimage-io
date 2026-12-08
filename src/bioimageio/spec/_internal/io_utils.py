@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import IO, Any, cast
 from zipfile import ZipFile
 
-import httpx
 import numpy
 import pydantic
 from loguru import logger
@@ -232,47 +231,35 @@ def open_bioimageio_yaml(
             version = None
             source_wo_version = source
 
+        src = None
+        reader = None
         for pattern in collection_patterns:
             with ValidationContext(perform_io_checks=False):
                 if "{version}" in pattern:
                     if version is None:
                         continue
 
-                    url = HttpUrl(
+                    src = HttpUrl(
                         pattern.format(bioimageio_id=source_wo_version, version=version)
                     )
                 else:
-                    url = HttpUrl(pattern.format(bioimageio_id=source))
+                    src = HttpUrl(pattern.format(bioimageio_id=source))
 
             try:
-                r = httpx.get(url, follow_redirects=True)
-                _ = r.raise_for_status()
-                unparsed_content = r.content.decode(encoding="utf-8")
-                content = _sanitize_bioimageio_yaml(read_yaml(unparsed_content))
+                reader = get_reader(src, progressbar=progressbar, **kwargs)
             except Exception as e_coll_pattern:
-                error_msg = f"BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from {url}: {e_coll_pattern}"
+                error_msg = f"BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from {src}: {e_coll_pattern}"
                 logger.warning(error_msg)
                 collection_pattern_errors.append(error_msg)
             else:
-                logger.info("loaded {} from {}", source, url)
-                original_file_name = (
-                    "rdf.yaml" if url.path is None else url.path.split("/")[-1]
-                )
-                return OpenedBioimageioYaml(
-                    content=content,
-                    original_root=url.parent,
-                    original_file_name=original_file_name,
-                    original_source_name=url,
-                    unparsed_content=unparsed_content,
-                )
+                logger.info("loaded {} from {}", source, src)
+                break
 
-        if not collection_pattern_errors:
-            raise
-
-        raise ValueError(
-            f"Could not resolve collection ID '{source}'.\n"
-            + "\n".join(collection_pattern_errors)
-        ) from e
+        if src is None or reader is None:
+            raise ValueError(
+                f"Could not resolve collection ID '{source}'.\n"
+                + "\n".join(collection_pattern_errors)
+            ) from e
 
     if reader.is_zipfile:
         return _open_bioimageio_zip(ZipFile(reader), original_source_name=str(src))

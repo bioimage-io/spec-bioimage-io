@@ -170,20 +170,25 @@ def test_open_bioimageio_yaml_tries_collection_http_patterns_in_order(
 
     requested_urls: list[str] = []
 
-    def fake_get(url: object, *, follow_redirects: bool) -> httpx.Response:
-        assert follow_redirects
-        requested_urls.append(str(url))
-        return httpx.Response(
-            404 if str(url).endswith("missing.yaml") else second_status,
-            content=b"type: dataset\nformat_version: 0.3.0\n",
-            request=httpx.Request("GET", str(url)),
-        )
+    class Reader:
+        is_zipfile = False
+
+        def read(self) -> bytes:
+            return b"type: dataset\nformat_version: 0.3.0\n"
+
+    def fake_get_reader(source: object, /, **kwargs: object) -> Reader:
+        url = str(source)
+        requested_urls.append(url)
+        if url.endswith("missing.yaml") or second_status == 404:
+            raise FileNotFoundError(url)
+
+        return Reader()
 
     def fake_interprete_file_source(source: Any) -> Any:
         raise FileNotFoundError(source)
 
     monkeypatch.setattr(io_utils, "interprete_file_source", fake_interprete_file_source)
-    monkeypatch.setattr(io_utils.httpx, "get", fake_get)
+    monkeypatch.setattr(io_utils, "get_reader", fake_get_reader)
     monkeypatch.setattr(
         io_utils.settings,
         "collection_http_pattern",
