@@ -8,6 +8,7 @@ import pytest
 from respx import MockRouter
 
 from bioimageio.spec._internal.io import BioimageioYamlContent
+from bioimageio.spec._internal.io_basics import Sha256
 from bioimageio.spec._internal.validation_context import ValidationContext
 
 
@@ -211,6 +212,77 @@ def test_open_bioimageio_yaml_tries_collection_http_patterns_in_order(
         "https://example.com/collection-id/missing.yaml",
         "https://example.com/collection-id/bioimageio.yaml",
     ]
+
+
+_DATASET_YAML = b"type: dataset\nformat_version: 0.3.0\n"
+_MISMATCHED_SHA256 = Sha256("0" * 64)
+
+
+def test_open_bioimageio_yaml_raises_checksum_error_for_local_str_source(
+    tmp_path: Path,
+):
+    from bioimageio.spec._internal.io import Sha256Mismatch
+    from bioimageio.spec._internal.io_utils import open_bioimageio_yaml
+
+    source = tmp_path / "bioimageio.yaml"
+    _ = source.write_bytes(_DATASET_YAML)
+
+    with pytest.raises(Sha256Mismatch):
+        _ = open_bioimageio_yaml(str(source), sha256=_MISMATCHED_SHA256)
+
+
+def test_open_bioimageio_yaml_raises_checksum_error_for_url_str_source(
+    respx_mock: MockRouter,
+):
+    from genericache import DigestMismatch
+
+    from bioimageio.spec._internal.io_utils import open_bioimageio_yaml
+
+    url = "https://example.com/model/bioimageio.yaml"
+    _ = respx_mock.get(url).mock(httpx.Response(200, content=_DATASET_YAML))
+
+    with ValidationContext(disable_cache=True), pytest.raises(DigestMismatch):
+        _ = open_bioimageio_yaml(url, sha256=_MISMATCHED_SHA256, progressbar=False)
+
+
+@pytest.mark.parametrize("second_matches", [False, True])
+def test_open_bioimageio_yaml_raises_checksum_error_for_collection_id(
+    monkeypatch: pytest.MonkeyPatch, respx_mock: MockRouter, second_matches: bool
+):
+    import hashlib
+
+    from genericache import DigestMismatch
+
+    from bioimageio.spec._internal import io_utils
+
+    monkeypatch.setattr(
+        io_utils.settings,
+        "collection_http_pattern",
+        (
+            "https://example.com/{bioimageio_id}/rdf.yaml",
+            "https://example.com/{bioimageio_id}/bioimageio.yaml",
+        ),
+    )
+    other_content = b"type: dataset\nformat_version: 0.2.4\n"
+    _ = respx_mock.get("https://example.com/collection-id/rdf.yaml").mock(
+        httpx.Response(200, content=other_content)
+    )
+    _ = respx_mock.get("https://example.com/collection-id/bioimageio.yaml").mock(
+        httpx.Response(200, content=_DATASET_YAML if second_matches else other_content)
+    )
+    sha256 = Sha256(hashlib.sha256(_DATASET_YAML).hexdigest())
+
+    with ValidationContext(disable_cache=True):
+        if second_matches:
+            opened = io_utils.open_bioimageio_yaml(
+                "collection-id", sha256=sha256, progressbar=False
+            )
+            assert opened.original_file_name == "bioimageio.yaml"
+        else:
+            with pytest.raises(DigestMismatch):
+                _ = io_utils.open_bioimageio_yaml(
+                    "collection-id", sha256=sha256, progressbar=False
+                )
 
 
 def test_load_dataset_description(covid_if_dataset_path: Path, tmp_path: Path):

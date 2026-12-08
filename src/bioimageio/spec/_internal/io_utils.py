@@ -33,6 +33,7 @@ from .io import (
     get_reader,
     identify_bioimageio_yaml_file_name,
     interprete_file_source,
+    is_checksum_error,
 )
 from .io_basics import AbsoluteDirectory, BytesReader, FileName, ZipPath
 from .progress import ProgressbarLike
@@ -212,7 +213,7 @@ def open_bioimageio_yaml(
 
     except Exception as e:
         # check if `source` is a collection id
-        if not isinstance(source, str):
+        if not isinstance(source, str) or is_checksum_error(e):
             raise
 
         collection_patterns = settings.collection_http_pattern
@@ -220,6 +221,7 @@ def open_bioimageio_yaml(
             collection_patterns = (collection_patterns,) if collection_patterns else ()
 
         collection_pattern_errors: list[str] = []
+        checksum_error: Exception | None = None
         source_parts = source.split("/")
         if len(source_parts) < 2:
             version = None
@@ -248,6 +250,9 @@ def open_bioimageio_yaml(
             try:
                 reader = get_reader(src, progressbar=progressbar, **kwargs)
             except Exception as e_coll_pattern:
+                if is_checksum_error(e_coll_pattern) and checksum_error is None:
+                    checksum_error = e_coll_pattern
+
                 error_msg = f"BIOIMAGEIO_COLLECTION_HTTP_PATTERN: Failed to get bioimageio.yaml from {src}: {e_coll_pattern}"
                 logger.warning(error_msg)
                 collection_pattern_errors.append(error_msg)
@@ -256,6 +261,10 @@ def open_bioimageio_yaml(
                 break
 
         if src is None or reader is None:
+            if checksum_error is not None:
+                # the collection id resolved, but to content with a different hash
+                raise checksum_error
+
             raise ValueError(
                 f"Could not resolve collection ID '{source}'.\n"
                 + "\n".join(collection_pattern_errors)
