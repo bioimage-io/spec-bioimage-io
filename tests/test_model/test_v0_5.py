@@ -865,6 +865,57 @@ def test_zero_mean_unit_variance_invalid_scale(model_data: dict[str, Any]):
         _ = ModelDescr.model_validate(model_data)
 
 
+@pytest.mark.parametrize(
+    "dtype,expected_range",
+    [
+        ("uint8", (0, 255)),
+        ("uint16", (0, 65535)),
+        ("int32", (-2147483648, 2147483647)),
+        ("uint64", (0, 18446744073709551615)),
+    ],
+)
+def test_nominal_instance_ids(dtype: str, expected_range: tuple[int, int]):
+    from bioimageio.spec.model.v0_5 import NominalOrOrdinalDataDescr
+
+    data = NominalOrOrdinalDataDescr.model_validate(
+        {"values": "instance_ids", "type": dtype}
+    )
+    assert data.values == "instance_ids"
+    assert data.range == expected_range
+    assert data.model_dump(mode="json")["values"] == "instance_ids"
+
+
+@pytest.mark.parametrize("dtype", ["bool", "float32", "float64"])
+def test_nominal_instance_ids_requires_integer_type(dtype: str):
+    from bioimageio.spec.model.v0_5 import NominalOrOrdinalDataDescr
+
+    with pytest.raises(ValidationError, match="requires an integer data type"):
+        _ = NominalOrOrdinalDataDescr.model_validate(
+            {"values": "instance_ids", "type": dtype}
+        )
+
+
+@pytest.mark.parametrize("values", ["labels", "ids", ["instance_ids", 1]])
+def test_nominal_invalid_values(values: Any):
+    from bioimageio.spec.model.v0_5 import NominalOrOrdinalDataDescr
+
+    with pytest.raises(ValidationError):
+        _ = NominalOrOrdinalDataDescr.model_validate(
+            {"values": values, "type": "uint8"}
+        )
+
+
+def test_model_with_instance_id_output(model_data: dict[str, Any]):
+    model_data["outputs"][0]["data"] = {"type": "uint16", "values": "instance_ids"}
+    with ValidationContext(perform_io_checks=False):
+        result = ModelDescr.model_validate(model_data)
+
+    assert result.format_version == ModelDescr.implemented_format_version
+    data = result.outputs[0].data
+    assert not isinstance(data, list)
+    assert data.values == "instance_ids"  # pyright: ignore[reportAttributeAccessIssue]
+
+
 def test_custom_op_class_style():
     """Both callable class and factory function work as custom ops."""
     import numpy as np

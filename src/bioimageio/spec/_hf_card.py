@@ -194,7 +194,10 @@ def _get_io_description(
     ) -> str:
         ret = ""
         if isinstance(d, NominalOrOrdinalDataDescr):
-            ret += f"  - Values: {d.values}\n"
+            if d.values == "instance_ids":
+                ret += "  - Values: instance ids (instance identifiers, e.g. of an instance segmentation)\n"
+            else:
+                ret += f"  - Values: {d.values}\n"
         elif isinstance(d, IntervalOrRatioDataDescr):
             ret += f"  - Value unit: {d.unit}\n"
             ret += f"  - Value scale factor: {d.scale}\n"
