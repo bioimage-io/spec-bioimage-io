@@ -1949,6 +1949,7 @@
     },
     "NominalOrOrdinalDataDescr": {
       "additionalProperties": false,
+      "description": "Data with discrete values that may not be interpolated, for example\nclass labels or instance ids.\n\nExamples:\n- Semantic labels in YAML:\n    ```yaml\n    data:\n      type: uint8\n      values: [background, foreground, boundary]\n    ```\n- Instance ids in YAML:\n    ```yaml\n    data:\n      type: uint16\n      values: instance_ids\n    ```\n- in Python:\n    >>> semantic = NominalOrOrdinalDataDescr(values=[\"background\", \"foreground\"])\n    >>> instances = NominalOrOrdinalDataDescr(values=\"instance_ids\", type=\"uint16\")\n    >>> instances.range\n    (0, 65535)",
       "properties": {
         "values": {
           "anyOf": [
@@ -1979,9 +1980,13 @@
               },
               "minItems": 1,
               "type": "array"
+            },
+            {
+              "const": "instance_ids",
+              "type": "string"
             }
           ],
-          "description": "A fixed set of nominal or an ascending sequence of ordinal values.\nIn this case `data.type` is required to be an unsigend integer type, e.g. 'uint8'.\nString `values` are interpreted as labels for tensor values 0, ..., N.\nNote: as YAML 1.2 does not natively support a \"set\" datatype,\nnominal values should be given as a sequence (aka list/array) as well.",
+          "description": "A fixed set of nominal or an ascending sequence of ordinal values,\nor `\"instance_ids\"` for instance identifiers that are not listed explicitly.\n\n- String `values` are interpreted as labels for tensor values 0, ..., N.\n  In this case `data.type` is required to be an unsigned integer type, e.g. 'uint8'.\n- `\"instance_ids\"` denotes instance identifiers, e.g. of an instance segmentation.\n  An instance id has no meaning beyond its identity, i.e. instance ids are not ordered and\n  relabeling them does not change the tensor's meaning.\n  In this case `data.type` is required to be an integer type, e.g. 'uint16'.\n\nNote: as YAML 1.2 does not natively support a \"set\" datatype,\nnominal values should be given as a sequence (aka list/array) as well.",
           "title": "Values"
         },
         "type": {
@@ -8289,7 +8294,7 @@
       "title": "Version Comment"
     },
     "format_version": {
-      "const": "0.5.17",
+      "const": "0.5.18",
       "description": "Version of the bioimage.io model description specification used.\nWhen creating a new model always use the latest micro/patch version described here.\nThe `format_version` is important for any consumer software to understand how to parse the fields.",
       "title": "Format Version",
       "type": "string"
@@ -8408,6 +8413,6 @@
     "outputs",
     "weights"
   ],
-  "title": "model 0.5.17",
+  "title": "model 0.5.18",
   "type": "object"
 }
