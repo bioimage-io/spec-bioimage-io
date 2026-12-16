@@ -825,10 +825,40 @@ NominalOrOrdinalDType = Literal[
 
 
 class NominalOrOrdinalDataDescr(Node):
-    values: TVs  # TODO: add `unique_ids` as values: TVs | Literal["unique_ids"]
-    """A fixed set of nominal or an ascending sequence of ordinal values.
-    In this case `data.type` is required to be an unsigend integer type, e.g. 'uint8'.
-    String `values` are interpreted as labels for tensor values 0, ..., N.
+    """Data with discrete values that may not be interpolated, for example
+    class labels or instance ids.
+
+    Examples:
+    - Semantic labels in YAML:
+        ```yaml
+        data:
+          type: uint8
+          values: [background, foreground, boundary]
+        ```
+    - Instance ids in YAML:
+        ```yaml
+        data:
+          type: uint16
+          values: instance_ids
+        ```
+    - in Python:
+        >>> semantic = NominalOrOrdinalDataDescr(values=["background", "foreground"])
+        >>> instances = NominalOrOrdinalDataDescr(values="instance_ids", type="uint16")
+        >>> instances.range
+        (0, 65535)
+    """
+
+    values: TVs | Literal["instance_ids"]
+    """A fixed set of nominal or an ascending sequence of ordinal values,
+    or `"instance_ids"` for instance identifiers that are not listed explicitly.
+
+    - String `values` are interpreted as labels for tensor values 0, ..., N.
+      In this case `data.type` is required to be an unsigned integer type, e.g. 'uint8'.
+    - `"instance_ids"` denotes instance identifiers, e.g. of an instance segmentation.
+      An instance id has no meaning beyond its identity, i.e. instance ids are not ordered and
+      relabeling them does not change the tensor's meaning.
+      In this case `data.type` is required to be an integer type, e.g. 'uint16'.
+
     Note: as YAML 1.2 does not natively support a "set" datatype,
     nominal values should be given as a sequence (aka list/array) as well.
     """
@@ -850,6 +880,14 @@ class NominalOrOrdinalDataDescr(Node):
     def _validate_values_match_type(
         self,
     ) -> Self:
+        if self.values == "instance_ids":
+            if self.type == "bool" or self.type.startswith("float"):
+                raise ValueError(
+                    f"`values: instance_ids` requires an integer data type, but got '{self.type}'"
+                )
+
+            return self
+
         incompatible: list[Any] = []
         for v in self.values:
             if self.type == "bool":
@@ -884,7 +922,12 @@ class NominalOrOrdinalDataDescr(Node):
 
     @property
     def range(self):
-        if isinstance(self.values[0], str):
+        """Tuple `(minimum, maximum)` of the possible values.
+        For `values: instance_ids` these are the limits of `type`."""
+        if self.values == "instance_ids":
+            limits = DTYPE_LIMITS[self.type]
+            return limits.min, limits.max
+        elif isinstance(self.values[0], str):
             return 0, len(self.values) - 1
         else:
             return min(self.values), max(self.values)
@@ -2428,17 +2471,8 @@ _input_tensor_conv = _InputTensorConv(_InputTensorDescr_v0_4, InputTensorDescr)
 
 
 class OutputTensorDescr(TensorDescrBase[OutputAxis]):
-    # TODO: make it explicit (or inferable) that an output holds labels, so that tools can
-    #   use label-aware comparisons in reproducibility tests (e.g. identical up to
-    #   relabeling instead of element-wise tolerances),
-    #   nearest-neighbor rescaling (kind of solved already deciding based on int/float dtype),
-    #   and label-aware stitching of blocks. Options:
-    #   - infer semantic labels from `NominalOrOrdinalDataDescr` (`values` lists the classes)
-    #   - infer instance labels from label-producing postprocessing (e.g.
-    #     `stardist_postprocessing`) as the last step before `ensure_dtype`
-    #   - for other cases (e.g. `custom` postprocessing) an explicit marker on the data
-    #     description, e.g. `data: {type: uint32, labels: instance}`, since instance ids
-    #     cannot be listed as `values`
+    # TODO: use data.type for label-aware comparisons in reproducibility tests (e.g. identical up
+    #   to relabeling instead of element-wise tolerances) and label-aware stitching of blocks.
     id: TensorId = TensorId("output")
     """Output tensor id.
     No duplicates are allowed across all inputs and outputs."""
@@ -3677,11 +3711,11 @@ class ModelDescr(GenericModelDescrBase):
     These fields are typically stored in a YAML file which we call a model resource description file (model RDF).
     """
 
-    implemented_format_version: ClassVar[Literal["0.5.17"]] = "0.5.17"
+    implemented_format_version: ClassVar[Literal["0.5.18"]] = "0.5.18"
     if TYPE_CHECKING:
-        format_version: Literal["0.5.17"] = "0.5.17"
+        format_version: Literal["0.5.18"] = "0.5.18"
     else:
-        format_version: Literal["0.5.17"]
+        format_version: Literal["0.5.18"]
         """Version of the bioimage.io model description specification used.
         When creating a new model always use the latest micro/patch version described here.
         The `format_version` is important for any consumer software to understand how to parse the fields.
