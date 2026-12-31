@@ -10,6 +10,11 @@ In this file we log both:
 
 This changelog includes implementation details and might reference [changes to the Resource Description Format](#changes-to-the-resource-description-format), e.g. in entry [bioimageio.spec 0.5.2](#bioimageiospec-052).
 
+### bioimageio.spec 0.5.19.0
+
+- [model spec 0.5.19](#model-0519)
+- Specify compatible runtime dependencies for PyTorch 2.16 and for TorchScript.
+
 ### bioimageio.spec 0.5.18.0
 
 - [model spec 0.5.18](#model-0518)
@@ -453,6 +458,10 @@ Which fields a resource description field has and how they are to be interpreted
 Here is a list of changes for each `type` and `format_version`.
 Note that 'generic' changes apply to `type` application, dataset and notebook of the same `format_versions`.
 If the changes also apply to `type` model, the coresponding model format version is noted, e.g. [generic 0.3.1 and model 0.5.3](#generic-031-and-model-053).
+
+### model 0.5.19
+
+- Add `pytorch_export` weights for a `.pt2` archive saved with `torch.export.save`, with the producer's `pytorch_version`.
 
 ### model 0.5.18
 

@@ -458,6 +458,7 @@
               "keras_hdf5",
               "keras_v3",
               "onnx",
+              "pytorch_export",
               "pytorch_state_dict",
               "tensorflow_js",
               "tensorflow_saved_model_bundle",
@@ -625,6 +626,7 @@
               "keras_hdf5",
               "keras_v3",
               "onnx",
+              "pytorch_export",
               "pytorch_state_dict",
               "tensorflow_js",
               "tensorflow_saved_model_bundle",
@@ -1415,6 +1417,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -1641,6 +1644,108 @@
       "title": "model.v0_5.ParameterizedSize",
       "type": "object"
     },
+    "PytorchExportWeightsDescr": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "description": "A URL with the HTTP or HTTPS scheme.",
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "title": "HttpUrl",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/RelativeFilePath"
+            },
+            {
+              "format": "file-path",
+              "title": "FilePath",
+              "type": "string"
+            }
+          ],
+          "description": "A portable ExportedProgram saved with `torch.export.save`.\n\nExport in evaluation mode on CPU, with positional tensor arguments in the\norder of the model's inputs and shape constraints that cover its declared sizes.",
+          "title": "FileSource"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "description": "A SHA-256 hash value",
+              "maxLength": 64,
+              "minLength": 64,
+              "title": "Sha256",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA256 hash value of the **source** file.",
+          "title": "Sha256"
+        },
+        "authors": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/bioimageio__spec__generic__v0_3__Author"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Authors\nEither the person(s) that have trained this model resulting in the original weights file.\n    (If this is the initial weights entry, i.e. it does not have a `parent`)\nOr the person(s) who have converted the weights to this weights format.\n    (If this is a child weight, i.e. it has a `parent` field)",
+          "title": "Authors"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "enum": [
+                "keras_hdf5",
+                "keras_v3",
+                "onnx",
+                "pytorch_export",
+                "pytorch_state_dict",
+                "tensorflow_js",
+                "tensorflow_saved_model_bundle",
+                "torchscript"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The source weights these weights were converted from.\nFor example, if a model's weights were converted from the `pytorch_state_dict` format to `torchscript`,\nThe `pytorch_state_dict` weights entry has no `parent` and is the parent of the `torchscript` weights.\nAll weight entries except one (the initial set of weights resulting from training the model),\nneed to have this field.",
+          "examples": [
+            "pytorch_state_dict"
+          ],
+          "title": "Parent"
+        },
+        "comment": {
+          "default": "",
+          "description": "A comment about this weights entry, for example how these weights were created.",
+          "title": "Comment",
+          "type": "string"
+        },
+        "pytorch_version": {
+          "$ref": "#/$defs/Version",
+          "description": "PyTorch version used to save the exported program."
+        }
+      },
+      "required": [
+        "source",
+        "pytorch_version"
+      ],
+      "title": "model.v0_5.PytorchExportWeightsDescr",
+      "type": "object"
+    },
     "ReflectPadding": {
       "additionalProperties": false,
       "properties": {
@@ -1679,6 +1784,7 @@
               "keras_hdf5",
               "keras_v3",
               "onnx",
+              "pytorch_export",
               "pytorch_state_dict",
               "tensorflow_js",
               "tensorflow_saved_model_bundle",
@@ -11301,6 +11407,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -12306,7 +12413,7 @@
           "title": "Version Comment"
         },
         "format_version": {
-          "const": "0.5.18",
+          "const": "0.5.19",
           "description": "Version of the bioimage.io model description specification used.\nWhen creating a new model always use the latest micro/patch version described here.\nThe `format_version` is important for any consumer software to understand how to parse the fields.",
           "title": "Format Version",
           "type": "string"
@@ -12425,7 +12532,7 @@
         "outputs",
         "weights"
       ],
-      "title": "model 0.5.18",
+      "title": "model 0.5.19",
       "type": "object"
     },
     "bioimageio__spec__model__v0_5__OnnxWeightsDescr": {
@@ -12493,6 +12600,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -12831,6 +12939,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -13196,6 +13305,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -13297,6 +13407,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -13415,6 +13526,7 @@
                 "keras_hdf5",
                 "keras_v3",
                 "onnx",
+                "pytorch_export",
                 "pytorch_state_dict",
                 "tensorflow_js",
                 "tensorflow_saved_model_bundle",
@@ -13480,6 +13592,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/bioimageio__spec__model__v0_5__OnnxWeightsDescr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pytorch_export": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PytorchExportWeightsDescr"
             },
             {
               "type": "null"
@@ -15799,7 +15922,7 @@
         "discriminator": {
           "mapping": {
             "0.4.10": "#/$defs/bioimageio__spec__model__v0_4__ModelDescr",
-            "0.5.18": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
+            "0.5.19": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
           },
           "propertyName": "format_version"
         },
@@ -15883,7 +16006,7 @@
       "discriminator": {
         "mapping": {
           "0.4.10": "#/$defs/bioimageio__spec__model__v0_4__ModelDescr",
-          "0.5.18": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
+          "0.5.19": "#/$defs/bioimageio__spec__model__v0_5__ModelDescr"
         },
         "propertyName": "format_version"
       },

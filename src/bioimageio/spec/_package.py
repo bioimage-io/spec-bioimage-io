@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
-from typing import IO, Literal
+from typing import IO
 from zipfile import ZIP_DEFLATED
 
 from loguru import logger
@@ -35,7 +35,7 @@ from ._internal.utils import get_os_friendly_file_name
 from ._internal.validation_context import get_validation_context
 from ._internal.warning_levels import ERROR
 from ._io import load_description
-from .model.v0_4 import WeightsFormat
+from .model.v0_5 import WeightsFormat
 
 
 def get_resource_package_content(
@@ -160,17 +160,7 @@ def save_bioimageio_package_as_folder(
     /,
     *,
     output_path: NewPath | DirectoryPath | None = None,
-    weights_priority_order: Sequence[
-        Literal[
-            "keras_hdf5",
-            "onnx",
-            "pytorch_state_dict",
-            "tensorflow_js",
-            "tensorflow_saved_model_bundle",
-            "torchscript",
-        ]
-    ]
-    | None = None,
+    weights_priority_order: Sequence[WeightsFormat] | None = None,
     local_files_only: bool = False,
 ) -> DirectoryPath:
     """Write the content of a bioimage.io resource package to a folder.
@@ -232,17 +222,7 @@ def save_bioimageio_package(
     compression: int = ZIP_DEFLATED,
     compression_level: int = 1,
     output_path: NewPath | FilePath | None = None,
-    weights_priority_order: Sequence[
-        Literal[
-            "keras_hdf5",
-            "onnx",
-            "pytorch_state_dict",
-            "tensorflow_js",
-            "tensorflow_saved_model_bundle",
-            "torchscript",
-        ]
-    ]
-    | None = None,
+    weights_priority_order: Sequence[WeightsFormat] | None = None,
     allow_invalid: bool = False,
     local_files_only: bool = False,
 ) -> FilePath:
@@ -298,17 +278,7 @@ def save_bioimageio_package_to_stream(
     compression: int = ZIP_DEFLATED,
     compression_level: int = 1,
     output_stream: IO[bytes] | None = None,
-    weights_priority_order: Sequence[
-        Literal[
-            "keras_hdf5",
-            "onnx",
-            "pytorch_state_dict",
-            "tensorflow_js",
-            "tensorflow_saved_model_bundle",
-            "torchscript",
-        ]
-    ]
-    | None = None,
+    weights_priority_order: Sequence[WeightsFormat] | None = None,
     local_files_only: bool = False,
 ) -> IO[bytes]:
     """Package a bioimageio resource into a stream.

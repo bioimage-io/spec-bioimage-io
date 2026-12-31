@@ -8,6 +8,42 @@ from deepdiff.diff import DeepDiff
 from bioimageio.spec.model import v0_4, v0_5
 
 
+def test_package_pytorch_export(tmp_path: Path, unet2d_path: Path):
+    from bioimageio.spec import load_model_description, save_bioimageio_package
+
+    model = load_model_description(
+        unet2d_path, format_version="latest", perform_io_checks=False
+    )
+    assert isinstance(model, v0_5.ModelDescr)
+    weights = tmp_path / "weights.pt2"
+    _ = weights.write_bytes(b"Example exported program")
+    model.weights["pytorch_export"] = v0_5.PytorchExportWeightsDescr(
+        source=weights,
+        pytorch_version=v0_5.Version("2.16.0"),
+        parent="pytorch_state_dict",
+    )
+
+    output = save_bioimageio_package(
+        model,
+        output_path=tmp_path / "model.zip",
+        weights_priority_order=("pytorch_export",),
+    )
+    packaged = load_model_description(output)
+
+    assert isinstance(packaged, v0_5.ModelDescr)
+    assert set(packaged.weights.available_formats) == {"pytorch_export"}
+    entry = packaged.weights["pytorch_export"]
+    assert isinstance(entry, v0_5.PytorchExportWeightsDescr)
+    assert entry.parent is None
+    assert entry.get_reader().read() == weights.read_bytes()
+
+    with pytest.raises(ValueError, match=r"\.pt2"):
+        _ = v0_5.PytorchExportWeightsDescr(
+            source=output,
+            pytorch_version=v0_5.Version("2.16.0"),
+        )
+
+
 def test_package(unet2d_path: Path):
     from bioimageio.spec import dump_description, load_description
 

@@ -20,6 +20,7 @@ SupportedWeightsEntry = (
     | v0_5.KerasHdf5WeightsDescr
     | v0_5.KerasV3WeightsDescr
     | v0_5.OnnxWeightsDescr
+    | v0_5.PytorchExportWeightsDescr
     | v0_5.PytorchStateDictWeightsDescr
     | v0_5.TensorflowSavedModelBundleWeightsDescr
     | v0_5.TorchscriptWeightsDescr
@@ -34,6 +35,11 @@ def get_conda_env(
     """get the recommended Conda environment for a given weights entry description"""
     if isinstance(entry, (v0_4.OnnxWeightsDescr, v0_5.OnnxWeightsDescr)):
         conda_env = _get_default_onnx_env(opset_version=entry.opset_version)
+    elif isinstance(entry, v0_5.PytorchExportWeightsDescr):
+        conda_env = _get_default_pytorch_env(
+            pytorch_version=entry.pytorch_version,
+            core_dependency="conda-forge::bioimageio.core>=0.13.1",
+        )
     elif isinstance(
         entry,
         (
@@ -47,7 +53,13 @@ def get_conda_env(
             isinstance(entry, v0_5.TorchscriptWeightsDescr)
             or entry.dependencies is None
         ):
-            conda_env = _get_default_pytorch_env(pytorch_version=entry.pytorch_version)
+            version = entry.pytorch_version
+            if isinstance(
+                entry, (v0_4.TorchscriptWeightsDescr, v0_5.TorchscriptWeightsDescr)
+            ) and (version is None or version >= Version("2.16")):
+                version = Version("2.15.0")
+
+            conda_env = _get_default_pytorch_env(pytorch_version=version)
         else:
             conda_env = _get_env_from_deps(entry.dependencies)
 
@@ -103,6 +115,7 @@ def _get_default_keras3_env(
 def _get_default_pytorch_env(
     *,
     pytorch_version: Version | None = None,
+    core_dependency: str | None = None,
 ) -> BioimageioCondaEnv:
     if pytorch_version is None:
         pytorch_version = Version("2.14.1")
@@ -117,7 +130,16 @@ def _get_default_pytorch_env(
     elif v.count(".") == 1:
         v += ".0"
 
-    deps: list[str | PipDeps] = [f"pytorch=={v}"]
+    deps: list[str | PipDeps] = []
+    if core_dependency is not None:
+        deps.append(core_dependency)
+
+    # PyTorch 2.16 wheels are available from PyPI.
+    if pytorch_version >= Version("2.16"):
+        deps.append(PipDeps(pip=[f"torch=={v}", "torchvision>=0.29.2"]))
+        return BioimageioCondaEnv(channels=channels, dependencies=deps)
+
+    deps.append(f"pytorch=={v}")
     additional_deps = {
         "1.5.1": "torchvision==0.6.1",
         "1.6.0": "torchvision==0.7.0",
@@ -161,6 +183,7 @@ def _get_default_pytorch_env(
         "2.13.0": "torchvision==0.28.0",
         "2.14.0": "torchvision==0.29.0",
         "2.14.1": "torchvision==0.29.1",
+        "2.15.0": "torchvision==0.29.2",
     }.get(v)
     if additional_deps is None:
         set_github_warning(
