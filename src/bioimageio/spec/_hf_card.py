@@ -21,6 +21,7 @@ from bioimageio.spec.model.v0_5 import (
     NominalOrOrdinalDataDescr,
     OnnxWeightsDescr,
     OriginalResource,
+    PytorchExportWeightsDescr,
     PytorchStateDictWeightsDescr,
     TensorflowJsWeightsDescr,
     TensorflowSavedModelBundleWeightsDescr,
@@ -406,7 +407,14 @@ def create_huggingface_model_card(
     training_frameworks: list[str] = []
     model_size: str | None = None
     for weights in model.weights.available_formats.values():
-        if isinstance(weights, (PytorchStateDictWeightsDescr, TorchscriptWeightsDescr)):
+        if isinstance(
+            weights,
+            (
+                PytorchExportWeightsDescr,
+                PytorchStateDictWeightsDescr,
+                TorchscriptWeightsDescr,
+            ),
+        ):
             dl_framework_version = weights.pytorch_version
         elif isinstance(
             weights,

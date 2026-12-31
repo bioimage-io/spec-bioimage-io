@@ -17,6 +17,7 @@ from bioimageio.spec._internal.version_type import Version
 from bioimageio.spec.model import v0_4, v0_5
 from bioimageio.spec.model.v0_5 import (
     OnnxWeightsDescr,
+    PytorchExportWeightsDescr,
     PytorchStateDictWeightsDescr,
     TorchscriptWeightsDescr,
 )
@@ -84,6 +85,26 @@ def test_get_conda_env(
 
     assert conda_env.channels
     assert conda_env.dependencies
+
+
+def test_pytorch_export_env(tmp_path: Path):
+    source = tmp_path / "weights.pt2"
+    source.touch()
+    entry = PytorchExportWeightsDescr(source=source, pytorch_version=Version("2.16.0"))
+
+    env = get_conda_env(entry=entry)
+
+    assert "torch==2.16.0" in env.get_pip_deps()
+    assert "torchvision>=0.29.2" in env.get_pip_deps()
+    assert "conda-forge::bioimageio.core>=0.13.1" in env.dependencies
+
+
+def test_default_torchscript_env(tmp_path: Path):
+    source = tmp_path / "weights.pt"
+    source.touch()
+    entry = v0_4.TorchscriptWeightsDescr(source=source)
+
+    assert "pytorch==2.15.0" in get_conda_env(entry=entry).dependencies
 
 
 def test_get_default_pytorch_env():
@@ -265,12 +286,12 @@ def test_unknown_pytorch_version_warns(monkeypatch: pytest.MonkeyPatch):
         record_warning,
     )
 
-    env = _get_default_pytorch_env(pytorch_version=Version("99.0.0"))
+    env = _get_default_pytorch_env(pytorch_version=Version("2.0.99"))
 
-    assert "pytorch==99.0.0" in env.dependencies
+    assert "pytorch==2.0.99" in env.dependencies
     assert "torchvision" in env.dependencies
     assert warnings == [
-        ("UPDATE NEEDED", "Leaving torchvision unpinned for pytorch==99.0.0")
+        ("UPDATE NEEDED", "Leaving torchvision unpinned for pytorch==2.0.99")
     ]
 
 

@@ -237,6 +237,7 @@ WeightsFormat = Literal[
     "keras_hdf5",
     "keras_v3",
     "onnx",
+    "pytorch_export",
     "pytorch_state_dict",
     "tensorflow_js",
     "tensorflow_saved_model_bundle",
@@ -2944,6 +2945,25 @@ class OnnxWeightsDescr(WeightsEntryDescrBase):
         return self
 
 
+class PytorchExportWeightsDescr(WeightsEntryDescrBase):
+    type: ClassVar[WeightsFormat] = "pytorch_export"
+    weights_format_name: ClassVar[str] = "PyTorch Export"
+
+    source: Annotated[
+        FileSource,
+        AfterValidator(wo_special_file_name),
+        WithSuffix(".pt2", case_sensitive=True),
+    ]
+    """A portable ExportedProgram saved with `torch.export.save`.
+
+    Export in evaluation mode on CPU, with positional tensor arguments in the
+    order of the model's inputs and shape constraints that cover its declared sizes.
+    """
+
+    pytorch_version: Version
+    """PyTorch version used to save the exported program."""
+
+
 class PytorchStateDictWeightsDescr(WeightsEntryDescrBase):
     type: ClassVar[WeightsFormat] = "pytorch_state_dict"
     weights_format_name: ClassVar[str] = "Pytorch State Dict"
@@ -3002,6 +3022,7 @@ SpecificWeightsDescr = (
     KerasHdf5WeightsDescr
     | KerasV3WeightsDescr
     | OnnxWeightsDescr
+    | PytorchExportWeightsDescr
     | PytorchStateDictWeightsDescr
     | TensorflowJsWeightsDescr
     | TensorflowSavedModelBundleWeightsDescr
@@ -3013,6 +3034,7 @@ class WeightsDescr(Node):
     keras_hdf5: KerasHdf5WeightsDescr | None = None
     keras_v3: KerasV3WeightsDescr | None = None
     onnx: OnnxWeightsDescr | None = None
+    pytorch_export: PytorchExportWeightsDescr | None = None
     pytorch_state_dict: PytorchStateDictWeightsDescr | None = None
     tensorflow_js: TensorflowJsWeightsDescr | None = None
     tensorflow_saved_model_bundle: TensorflowSavedModelBundleWeightsDescr | None = None
@@ -3068,6 +3090,8 @@ class WeightsDescr(Node):
             ret = self.keras_v3
         elif key == "onnx":
             ret = self.onnx
+        elif key == "pytorch_export":
+            ret = self.pytorch_export
         elif key == "pytorch_state_dict":
             ret = self.pytorch_state_dict
         elif key == "tensorflow_js":
@@ -3095,6 +3119,10 @@ class WeightsDescr(Node):
     @overload
     def __setitem__(
         self, key: Literal["onnx"], value: OnnxWeightsDescr | None
+    ) -> None: ...
+    @overload
+    def __setitem__(
+        self, key: Literal["pytorch_export"], value: PytorchExportWeightsDescr | None
     ) -> None: ...
     @overload
     def __setitem__(
@@ -3140,6 +3168,12 @@ class WeightsDescr(Node):
                     f"Expected OnnxWeightsDescr or None for key 'onnx', got {type(value)}"
                 )
             self.onnx = value
+        elif key == "pytorch_export":
+            if value is not None and not isinstance(value, PytorchExportWeightsDescr):
+                raise TypeError(
+                    f"Expected PytorchExportWeightsDescr or None for key 'pytorch_export', got {type(value)}"
+                )
+            self.pytorch_export = value
         elif key == "pytorch_state_dict":
             if value is not None and not isinstance(
                 value, PytorchStateDictWeightsDescr
@@ -3177,6 +3211,11 @@ class WeightsDescr(Node):
             **({} if self.keras_hdf5 is None else {"keras_hdf5": self.keras_hdf5}),
             **({} if self.keras_v3 is None else {"keras_v3": self.keras_v3}),
             **({} if self.onnx is None else {"onnx": self.onnx}),
+            **(
+                {}
+                if self.pytorch_export is None
+                else {"pytorch_export": self.pytorch_export}
+            ),
             **(
                 {}
                 if self.pytorch_state_dict is None
@@ -3711,11 +3750,11 @@ class ModelDescr(GenericModelDescrBase):
     These fields are typically stored in a YAML file which we call a model resource description file (model RDF).
     """
 
-    implemented_format_version: ClassVar[Literal["0.5.18"]] = "0.5.18"
+    implemented_format_version: ClassVar[Literal["0.5.19"]] = "0.5.19"
     if TYPE_CHECKING:
-        format_version: Literal["0.5.18"] = "0.5.18"
+        format_version: Literal["0.5.19"] = "0.5.19"
     else:
-        format_version: Literal["0.5.18"]
+        format_version: Literal["0.5.19"]
         """Version of the bioimage.io model description specification used.
         When creating a new model always use the latest micro/patch version described here.
         The `format_version` is important for any consumer software to understand how to parse the fields.
