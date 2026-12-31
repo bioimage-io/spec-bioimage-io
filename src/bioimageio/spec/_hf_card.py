@@ -4,7 +4,7 @@ import collections.abc
 import warnings
 from collections.abc import Sequence
 from functools import partial
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 import numpy as np
 from imageio.v3 import imwrite  # pyright: ignore[reportUnknownVariableType]
@@ -128,6 +128,7 @@ def _generate_png_from_tensor(tensor: NDArray[np.generic]) -> bytes | None:
     try:
         # Squeeze out singleton dimensions
         arr = np.squeeze(tensor)
+        img_data: NDArray[Any]
 
         # Handle different dimensionalities
         if arr.ndim == 2:
@@ -137,7 +138,7 @@ def _generate_png_from_tensor(tensor: NDArray[np.generic]) -> bytes | None:
             if arr.shape[-1] in [1, 3, 4]:  # Likely channels last
                 img_data = arr
             else:  # Take middle slice
-                img_data = arr[arr.shape[0] // 2]
+                img_data = cast(NDArray[Any], arr[arr.shape[0] // 2])
         elif arr.ndim == 4:
             # Take middle slices (e.g., batch, z, y, x)
             img_data = (
@@ -157,7 +158,7 @@ def _generate_png_from_tensor(tensor: NDArray[np.generic]) -> bytes | None:
         if img_data.dtype != np.uint8:
             img_min, img_max = img_data.min(), img_data.max()
             if img_max > img_min:
-                img_data: NDArray[Any] = (img_data - img_min) / (img_max - img_min)
+                img_data = (img_data - img_min) / (img_max - img_min)
             else:
                 img_data = np.zeros_like(img_data)
             img_data = (img_data * 255).astype(np.uint8)
